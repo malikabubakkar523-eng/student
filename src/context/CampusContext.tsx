@@ -723,25 +723,54 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   // Live online / offline network status + startup Firestore connectivity check
   useEffect(() => {
     let active = true;
-    const syncNetwork = () => {
+    let reconnectTimer: number | null = null;
+
+    const clearTimer = () => {
+      if (reconnectTimer !== null) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
+
+    const probeConnection = (attempt = 0) => {
+      void testConnection().then((ok) => {
+        if (!active) return;
+        if (ok) {
+          setDbConnected(true);
+        } else if (typeof navigator !== 'undefined' && navigator.onLine && attempt < 1) {
+          reconnectTimer = window.setTimeout(() => probeConnection(attempt + 1), 1500);
+        } else {
+          setDbConnected(false);
+        }
+      });
+    };
+
+    const syncNetwork = (isInitial = false) => {
+      clearTimer();
       const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
       setIsOnline(onlineNow);
       if (!onlineNow) {
         setDbConnected(false);
         return;
       }
-      void testConnection().then((ok) => {
-        if (active) setDbConnected(ok);
-      });
+      if (isInitial) {
+        probeConnection(0);
+      } else {
+        reconnectTimer = window.setTimeout(() => probeConnection(0), 600);
+      }
     };
 
-    syncNetwork();
-    window.addEventListener('online', syncNetwork);
-    window.addEventListener('offline', syncNetwork);
+    const onOnline = () => syncNetwork(false);
+    const onOffline = () => syncNetwork(false);
+
+    syncNetwork(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     return () => {
       active = false;
-      window.removeEventListener('online', syncNetwork);
-      window.removeEventListener('offline', syncNetwork);
+      clearTimer();
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, []);
 

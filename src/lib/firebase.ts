@@ -160,11 +160,24 @@ export async function signOutUser() {
 }
 
 export async function testConnection(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    const msg = error instanceof Error ? error.message.toLowerCase() : '';
+    const isTransientOffline =
+      (typeof navigator !== 'undefined' && !navigator.onLine) ||
+      code === 'unavailable' ||
+      msg.includes('client is offline') ||
+      msg.includes('network');
+    if (!isTransientOffline && (code === 'invalid-argument' || code === 'failed-precondition' || msg.includes('configuration'))) {
       console.error('Please check your Firebase configuration.');
     }
     return false;
