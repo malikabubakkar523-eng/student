@@ -330,6 +330,9 @@ export function TeacherStaff() {
                     <input
                       id="dl-email"
                       type="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="co-admin@example.com"
@@ -385,6 +388,9 @@ export function TeacherStaff() {
                   <input
                     id="dl-pass"
                     type={showPassword ? 'text' : 'password'}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Example: CampusPass12"
@@ -755,6 +761,9 @@ export function TeacherStaff() {
                 <input
                   id="stf-email"
                   type="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="co-admin@smit.edu"
@@ -810,6 +819,9 @@ export function TeacherStaff() {
                 <input
                   id="stf-pass"
                   type={showPassword ? 'text' : 'password'}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Example: CampusPass12"

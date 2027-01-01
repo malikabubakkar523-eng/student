@@ -216,6 +216,9 @@ export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }: SignInScreen
                   id="auth-email"
                   type="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your registered email"
@@ -243,6 +246,9 @@ export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }: SignInScreen
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"

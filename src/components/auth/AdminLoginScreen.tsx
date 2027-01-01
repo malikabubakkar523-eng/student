@@ -168,6 +168,20 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
+                {(errorMsg.includes('auth/invalid-credential') ||
+                  errorMsg.includes('auth/wrong-password') ||
+                  errorMsg.includes('auth/user-not-found')) && (
+                  <div className="ml-6">
+                    <a
+                      href="https://console.firebase.google.com/project/diesel-answer-54wsx/authentication/users"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold underline text-[#B91C1C]"
+                    >
+                      Open Firebase Auth Users →
+                    </a>
+                  </div>
+                )}
                 {needsVerification && (
                   <button
                     type="button"
@@ -202,6 +216,9 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
                     id="admin-email"
                     type="email"
                     autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@smit.edu"
@@ -230,6 +247,9 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
                     id="admin-password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter admin password"

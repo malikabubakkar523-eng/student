@@ -4,6 +4,8 @@ import {
   EmailAuthProvider,
   getAuth,
   GoogleAuthProvider,
+  initializeAuth,
+  inMemoryPersistence,
   reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -60,7 +62,24 @@ export async function signInWithGoogle() {
 }
 
 export async function signInWithEmail(email: string, password: string) {
-  return signInWithEmailAndPassword(auth, email.trim(), password);
+  const cleanEmail = email.trim();
+  try {
+    return await signInWithEmailAndPassword(auth, cleanEmail, password);
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    const trimmedPassword = password.trim();
+    if (
+      (code === 'auth/invalid-credential' || code === 'auth/wrong-password') &&
+      trimmedPassword &&
+      trimmedPassword !== password
+    ) {
+      return signInWithEmailAndPassword(auth, cleanEmail, trimmedPassword);
+    }
+    throw err;
+  }
 }
 
 export async function registerWithEmail(fullName: string, email: string, password: string) {
@@ -76,55 +95,63 @@ export async function registerWithEmail(fullName: string, email: string, passwor
   return credential;
 }
 
+function getIsolatedSecondaryAuth(appName: string) {
+  const secondaryApp =
+    getApps().find((a) => a.name === appName) || initializeApp(firebaseConfig, appName);
+  try {
+    return initializeAuth(secondaryApp, { persistence: inMemoryPersistence });
+  } catch {
+    return getAuth(secondaryApp);
+  }
+}
+
 export async function createStaffAuthUser(
   fullName: string,
   email: string,
   password: string,
   options?: { skipVerificationEmail?: boolean }
 ) {
-  const secondaryApp =
-    getApps().find((a) => a.name === 'StaffProvisioner') ||
-    initializeApp(firebaseConfig, 'StaffProvisioner');
-  const secondaryAuth = getAuth(secondaryApp);
-  const credential = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
-  if (fullName.trim()) {
-    await updateProfile(credential.user, { displayName: fullName.trim() });
-  }
-  let verificationEmailSent = false;
-  if (!options?.skipVerificationEmail) {
-    try {
-      await sendEmailVerification(credential.user);
-      verificationEmailSent = true;
-    } catch {
-      verificationEmailSent = false;
+  const secondaryAuth = getIsolatedSecondaryAuth('StaffProvisioner');
+  try {
+    const credential = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
+    if (fullName.trim()) {
+      await updateProfile(credential.user, { displayName: fullName.trim() });
     }
+    let verificationEmailSent = false;
+    if (!options?.skipVerificationEmail) {
+      try {
+        await sendEmailVerification(credential.user);
+        verificationEmailSent = true;
+      } catch {
+        verificationEmailSent = false;
+      }
+    }
+    return {
+      uid: credential.user.uid,
+      email: credential.user.email || email.trim(),
+      verificationEmailSent,
+    };
+  } finally {
+    await signOut(secondaryAuth).catch(() => {});
   }
-  const createdUid = credential.user.uid;
-  await signOut(secondaryAuth);
-  return {
-    uid: createdUid,
-    email: credential.user.email || email.trim(),
-    verificationEmailSent,
-  };
 }
 
 export async function createStudentAuthUser(fullName: string, email: string, password: string) {
-  const secondaryApp =
-    getApps().find((a) => a.name === 'StudentProvisioner') ||
-    initializeApp(firebaseConfig, 'StudentProvisioner');
-  const secondaryAuth = getAuth(secondaryApp);
-  const credential = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
-  if (fullName.trim()) {
-    await updateProfile(credential.user, { displayName: fullName.trim() });
-  }
+  const secondaryAuth = getIsolatedSecondaryAuth('StudentProvisioner');
   try {
-    await sendEmailVerification(credential.user);
-  } catch {
-    // Non-blocking if email dispatch is temporarily rate-limited
+    const credential = await createUserWithEmailAndPassword(secondaryAuth, email.trim(), password);
+    if (fullName.trim()) {
+      await updateProfile(credential.user, { displayName: fullName.trim() });
+    }
+    try {
+      await sendEmailVerification(credential.user);
+    } catch {
+      // Non-blocking if email dispatch is temporarily rate-limited
+    }
+    return { uid: credential.user.uid, email: credential.user.email || email.trim() };
+  } finally {
+    await signOut(secondaryAuth).catch(() => {});
   }
-  const createdUid = credential.user.uid;
-  await signOut(secondaryAuth);
-  return { uid: createdUid, email: credential.user.email || email.trim() };
 }
 
 export async function changeCurrentUserPassword(currentPassword: string, newPassword: string) {
@@ -168,11 +195,13 @@ export function getAuthErrorMessage(err: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Invalid email or password. If you signed up with Google or forgot your password, use "Forgot password?" or "Sign in with Google".';
+      return `Invalid email or password (${code}). Check spelling & capitals using the eye icon. If this email already existed via Google or an older password, use "Forgot password?" or update it in Firebase Console → Authentication → Users.`;
+    case 'auth/user-disabled':
+      return 'This account has been disabled in Firebase Authentication. Re-enable it in Firebase Console → Authentication → Users.';
     case 'auth/invalid-email':
       return 'Please enter a valid email address.';
     case 'auth/email-already-in-use':
-      return 'An account with this email already exists in Firebase Authentication. Have the admin sign in once or use "Forgot password?" on /admin to set their password.';
+      return 'An account with this email already exists in Firebase Authentication. Open Firebase Console → Authentication → Users to delete/reset it, or use "Forgot password?".';
     case 'auth/weak-password':
       return 'Password must be at least 8 characters and include uppercase, lowercase, and a number.';
     case 'auth/too-many-requests':
