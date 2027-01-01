@@ -75,14 +75,20 @@ export async function createStaffAuthUser(fullName: string, email: string, passw
   if (fullName.trim()) {
     await updateProfile(credential.user, { displayName: fullName.trim() });
   }
+  let verificationEmailSent = false;
   try {
     await sendEmailVerification(credential.user);
+    verificationEmailSent = true;
   } catch {
-    // Ignore if email delivery throttled
+    verificationEmailSent = false;
   }
   const createdUid = credential.user.uid;
   await signOut(secondaryAuth);
-  return { uid: createdUid, email: credential.user.email || email.trim() };
+  return {
+    uid: createdUid,
+    email: credential.user.email || email.trim(),
+    verificationEmailSent,
+  };
 }
 
 export async function createStudentAuthUser(fullName: string, email: string, password: string) {

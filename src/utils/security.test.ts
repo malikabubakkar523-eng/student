@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  generateStrongPassword,
   isSafeHttpUrl,
   isSafeImageDataOrUrl,
   LoginThrottle,
@@ -130,4 +131,15 @@ test('validateFormAnswerByType strictly enforces number, email, phone, url, and 
   assert.equal(validateFormAnswerByType({ type: 'linear_rating', label: 'Rate', scaleMax: 5 }, '4').normalized, 4);
   assert.equal(toLocalDateTimeInput('invalid'), '');
   assert.match(toLocalDateTimeInput('2026-06-15T10:30:00.000Z'), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+});
+
+test('generateStrongPassword always produces valid strong passwords of requested length', () => {
+  for (let i = 0; i < 10; i += 1) {
+    const pw = generateStrongPassword(12);
+    assert.equal(pw.length, 12);
+    const check = validatePasswordStrength(pw);
+    assert.equal(check.valid, true);
+    assert.ok(check.score >= 3);
+  }
+  assert.equal(generateStrongPassword(4).length, 8);
 });

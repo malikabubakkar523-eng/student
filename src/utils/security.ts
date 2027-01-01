@@ -547,3 +547,41 @@ export function toLocalDateTimeInput(iso?: string): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/**
+ * Generates a strong password using Web Crypto (uppercase, lowercase, digits)
+ * guaranteed to satisfy validatePasswordStrength().
+ */
+export function generateStrongPassword(length = 12): string {
+  const safeLen = Math.max(MIN_PASSWORD_LENGTH, Math.min(32, Math.floor(length)));
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const all = upper + lower + digits;
+
+  const bytes = new Uint32Array(safeLen);
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    throw new Error('Secure random generator is unavailable in this environment.');
+  }
+
+  const chars: string[] = [
+    upper[bytes[0] % upper.length],
+    lower[bytes[1] % lower.length],
+    digits[bytes[2] % digits.length],
+  ];
+  for (let i = 3; i < safeLen; i += 1) {
+    chars.push(all[bytes[i] % all.length]);
+  }
+  // Fisher-Yates shuffle with CSPRNG bytes
+  const shuffleBytes = new Uint32Array(chars.length);
+  globalThis.crypto.getRandomValues(shuffleBytes);
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = shuffleBytes[i] % (i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return chars.join('');
+}

@@ -394,7 +394,17 @@ interface CampusContextValue {
     password?: string;
     title: string;
     staffRole: StaffAdmin['staffRole'];
-  }) => Promise<{ ok: boolean; error?: string }>;
+  }) => Promise<{
+    ok: boolean;
+    error?: string;
+    createdNewAuth?: boolean;
+    passwordApplied?: boolean;
+    resetEmailSent?: boolean;
+    verificationEmailSent?: boolean;
+    emailAlreadyInUse?: boolean;
+    staffEmail?: string;
+    staffName?: string;
+  }>;
   updateStaffAdmin: (staff: StaffAdmin) => Promise<void>;
   removeStaffAdmin: (staff: StaffAdmin) => Promise<boolean>;
 }
@@ -798,11 +808,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (isAdminEmail || existingUserDoc?.role === 'teacher') {
-        if (!user.emailVerified) {
+        if (isAdminEmail && !user.emailVerified) {
           return {
             allowed: false,
             error:
-              'Please verify your admin email address using the link sent to your inbox before signing in.',
+              'Please verify your primary owner email address using the link sent to your inbox before signing in.',
           };
         }
         const teacherAccount: UserAccount = stripUndefined({
@@ -1313,7 +1323,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           existingUserDoc = null;
         }
 
-        if ((isBootstrappedEmail || existingUserDoc?.role === 'teacher') && !user.emailVerified) {
+        if (isBootstrappedEmail && !user.emailVerified) {
           await signOutUser();
           setAccount(null);
           setMode('signed_out');
@@ -1321,7 +1331,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
             ok: false,
             needsVerification: true,
             error:
-              'Your admin email is not verified yet. Open the verification link sent to your inbox (check Spam too), or resend it below.',
+              'Your primary owner email is not verified yet. Open the verification link sent to your inbox (check Spam too), or resend it below.',
           };
         }
 
@@ -3009,8 +3019,19 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       password?: string;
       title: string;
       staffRole: StaffAdmin['staffRole'];
-    }): Promise<{ ok: boolean; error?: string }> => {
-      const normalizedEmail = payload.email.trim().toLowerCase();
+    }): Promise<{
+      ok: boolean;
+      error?: string;
+      createdNewAuth?: boolean;
+      passwordApplied?: boolean;
+      resetEmailSent?: boolean;
+      verificationEmailSent?: boolean;
+      emailAlreadyInUse?: boolean;
+      staffEmail?: string;
+      staffName?: string;
+    }> => {
+      const rawEmail = payload.email.trim();
+      const normalizedEmail = rawEmail.toLowerCase();
       const cleanName = payload.fullName.trim().slice(0, 115);
       const cleanTitle = payload.title.trim().slice(0, 95) || 'Batch 5 Admin';
 
@@ -3038,7 +3059,13 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         });
         setPreviewStore((prev) => ({ ...prev, staffAdmins: [...prev.staffAdmins, staffDoc] }));
         pushToast(`Added ${cleanName} to Admin Staff.`);
-        return { ok: true };
+        return {
+          ok: true,
+          createdNewAuth: false,
+          passwordApplied: false,
+          staffEmail: normalizedEmail,
+          staffName: cleanName,
+        };
       }
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -3048,11 +3075,20 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        // Check if this user already has a /users doc in Firestore
-        const existingSnap = await getDocs(
+        // Check if this user already has a /users doc in Firestore (handle mixed-case legacy emails)
+        let existingSnap = await getDocs(
           query(collection(db, 'users'), where('email', '==', normalizedEmail), limit(1))
         );
+        if (existingSnap.empty && rawEmail !== normalizedEmail) {
+          existingSnap = await getDocs(
+            query(collection(db, 'users'), where('email', '==', rawEmail), limit(1))
+          );
+        }
         let staffUid: string | undefined;
+        let createdNewAuth = false;
+        let passwordApplied = false;
+        let resetEmailSent = false;
+        let verificationEmailSent = false;
 
         if (!existingSnap.empty) {
           const existingUser = existingSnap.docs[0].data() as UserAccount;
@@ -3069,6 +3105,14 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
               updatedAt: new Date().toISOString(),
             })
           );
+          if (payload.password) {
+            try {
+              await sendPasswordReset(existingUser.email || normalizedEmail);
+              resetEmailSent = true;
+            } catch {
+              resetEmailSent = false;
+            }
+          }
         } else {
           const staffPwStrength = validatePasswordStrength(payload.password || '');
           if (!payload.password || !staffPwStrength.valid) {
@@ -3081,6 +3125,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           }
           const created = await createStaffAuthUser(cleanName, normalizedEmail, payload.password);
           staffUid = created.uid;
+          createdNewAuth = true;
+          passwordApplied = true;
+          verificationEmailSent = created.verificationEmailSent;
           await setDoc(
             doc(db, 'users', staffUid),
             stripUndefined({
@@ -3106,13 +3153,35 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           createdAt: new Date().toISOString(),
         });
         await setDoc(doc(db, 'staff_admins', staffDoc.id), staffDoc);
-        logSecurityEvent('admin.staff_created', { staffRole: payload.staffRole });
-        pushToast(`Admin added: ${cleanName}. All class data is shared automatically.`);
-        return { ok: true };
+        logSecurityEvent('admin.staff_created', {
+          staffRole: payload.staffRole,
+          createdNewAuth,
+        });
+        pushToast(
+          createdNewAuth
+            ? `Admin created: ${cleanName}. Ready to sign in with the email & password you entered.`
+            : `Admin linked: ${cleanName}. Previous account password stays active.`
+        );
+        return {
+          ok: true,
+          createdNewAuth,
+          passwordApplied,
+          resetEmailSent,
+          verificationEmailSent,
+          staffEmail: normalizedEmail,
+          staffName: cleanName,
+        };
       } catch (err) {
-        const msg = getAuthErrorMessage(err);
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code)
+            : '';
+        const emailAlreadyInUse = code === 'auth/email-already-in-use';
+        const msg = emailAlreadyInUse
+          ? `An account for "${normalizedEmail}" already exists in Firebase Authentication (so a new password cannot overwrite it from here). Click "Send Password Reset Email" below so they can set a password, or ask them to sign in with Google.`
+          : getAuthErrorMessage(err);
         pushToast(msg, 'error');
-        return { ok: false, error: msg };
+        return { ok: false, error: msg, emailAlreadyInUse, staffEmail: normalizedEmail };
       }
     },
     [account?.displayName, mode, pushToast, staffAdmins]
