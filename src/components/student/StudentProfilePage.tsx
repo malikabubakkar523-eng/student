@@ -12,13 +12,14 @@ import {
   Lock,
   Mail,
   Save,
+  User,
 } from 'lucide-react';
 import { useCampus } from '../../context/CampusContext';
 import { calculateProfileCompletion, formatDateTime, isSafeExternalUrl } from '../../utils/academicLogic';
 import { createStudentBackupPayload } from '../../utils/backupLogic';
 import { fileToCompressedDataUrl } from '../../utils/imageUpload';
 import { validatePasswordStrength } from '../../utils/security';
-import { Avatar, btnEmeraldClass, btnSecondaryClass, ImageLightbox, inputClass, labelClass } from '../ui/Primitives';
+import { Avatar, btnEmeraldClass, btnSecondaryClass, ImageLightbox, inputClass, labelClass, PillSelect, SectionTabBar, SectionTabButton } from '../ui/Primitives';
 
 export function StudentProfilePage() {
   const {
@@ -254,35 +255,23 @@ export function StudentProfilePage() {
 
               {/* 2-Tab Photo Switcher: Upload Picture | Image URL */}
               <div className="mt-3 space-y-2">
-                <div className="inline-flex rounded-lg border border-[#C7D7EE] bg-[#FFFFFF] p-0.5 text-[11px] font-semibold">
-                  <button
-                    type="button"
+                <SectionTabBar ariaLabel="Profile photo source tabs">
+                  <SectionTabButton
+                    active={photoTab === 'upload'}
                     onClick={() => {
                       setPhotoTab('upload');
                       setPhotoUrlError(null);
                     }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                      photoTab === 'upload'
-                        ? 'bg-[#1D4ED8] text-white'
-                        : 'text-[#476285] hover:text-[#0F274A]'
-                    }`}
-                  >
-                    <ImagePlus className="w-3 h-3" />
-                    Upload Picture
-                  </button>
-                  <button
-                    type="button"
+                    icon={ImagePlus}
+                    label="Upload Picture"
+                  />
+                  <SectionTabButton
+                    active={photoTab === 'url'}
                     onClick={() => setPhotoTab('url')}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                      photoTab === 'url'
-                        ? 'bg-[#1D4ED8] text-white'
-                        : 'text-[#476285] hover:text-[#0F274A]'
-                    }`}
-                  >
-                    <Link2 className="w-3 h-3" />
-                    Image URL
-                  </button>
-                </div>
+                    icon={Link2}
+                    label="Image URL"
+                  />
+                </SectionTabBar>
 
                 {photoTab === 'upload' ? (
                   <div className="flex flex-wrap items-center gap-2">
@@ -361,11 +350,17 @@ export function StudentProfilePage() {
           </div>
           <div>
             <label htmlFor="sp-gender" className={labelClass}>Gender</label>
-            <select id="sp-gender" value={gender} onChange={(e) => setGender(e.target.value)} className={inputClass}>
+            <PillSelect
+              id="sp-gender"
+              icon={User}
+              value={gender}
+              onChange={(e) => setGender(e.target.value)}
+              className="w-full"
+            >
               <option value="">Prefer not to say</option>
               <option value="Male">Male</option>
               <option value="Female">Female</option>
-            </select>
+            </PillSelect>
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="sp-address" className={labelClass}>Complete Address</label>

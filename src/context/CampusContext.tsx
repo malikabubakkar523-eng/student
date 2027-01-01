@@ -25,6 +25,7 @@ import {
   getAuthErrorMessage,
   handleFirestoreError,
   OperationType,
+  resendVerificationForCredentials,
   sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
@@ -288,8 +289,12 @@ interface CampusContextValue {
   loginAdminWithEmailPassword: (
     email: string,
     password: string
-  ) => Promise<{ ok: boolean; error?: string }>;
+  ) => Promise<{ ok: boolean; error?: string; needsVerification?: boolean }>;
   loginAdminWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
+  resendAdminVerificationEmail: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string; alreadyVerified?: boolean }>;
   requestPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>;
   changeStudentPassword: (
     currentPassword: string,
@@ -793,6 +798,13 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (isAdminEmail || existingUserDoc?.role === 'teacher') {
+        if (!user.emailVerified) {
+          return {
+            allowed: false,
+            error:
+              'Please verify your admin email address using the link sent to your inbox before signing in.',
+          };
+        }
         const teacherAccount: UserAccount = stripUndefined({
           ...(existingUserDoc || {}),
           uid: user.uid,
@@ -1269,7 +1281,10 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loginAdminWithEmailPassword = useCallback(
-    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+    async (
+      email: string,
+      password: string
+    ): Promise<{ ok: boolean; error?: string; needsVerification?: boolean }> => {
       const normalizedEmail = email.trim().toLowerCase();
       const gate = sharedLoginThrottle.check('admin', normalizedEmail);
       if (!gate.allowed) {
@@ -1284,8 +1299,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       try {
         const cred = await signInWithEmail(normalizedEmail, password);
         const user = cred.user;
-        const isBootstrappedAdmin =
-          user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() && user.emailVerified;
+        const isBootstrappedEmail =
+          user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+        const isBootstrappedAdmin = isBootstrappedEmail && user.emailVerified;
 
         let existingUserDoc: UserAccount | null = null;
         try {
@@ -1297,7 +1313,35 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           existingUserDoc = null;
         }
 
+        if ((isBootstrappedEmail || existingUserDoc?.role === 'teacher') && !user.emailVerified) {
+          await signOutUser();
+          setAccount(null);
+          setMode('signed_out');
+          return {
+            ok: false,
+            needsVerification: true,
+            error:
+              'Your admin email is not verified yet. Open the verification link sent to your inbox (check Spam too), or resend it below.',
+          };
+        }
+
         if (!isBootstrappedAdmin && existingUserDoc?.role !== 'teacher') {
+          let isInvitedStaff = false;
+          if (user.emailVerified && user.email) {
+            try {
+              const staffSnap = await getDocs(
+                query(
+                  collection(db, 'staff_admins'),
+                  where('email', '==', user.email.toLowerCase()),
+                  where('status', '==', 'active'),
+                  limit(1)
+                )
+              );
+              isInvitedStaff = !staffSnap.empty;
+            } catch {
+              isInvitedStaff = false;
+            }
+          }
           await signOutUser();
           setAccount(null);
           setMode('signed_out');
@@ -1305,7 +1349,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           logSecurityEvent('auth.access_denied', { portal: 'admin' });
           return {
             ok: false,
-            error: 'Access denied. Only authorized admin or instructor accounts can sign in here.',
+            error: isInvitedStaff
+              ? 'Your email is listed in Staff & Admins, but your user role is not linked yet. Ask the primary owner to remove and re-add you in Staff & Admins (while you already have an account).'
+              : 'Access denied. Only authorized admin or instructor accounts can sign in here.',
           };
         }
 
@@ -1363,12 +1409,30 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!isBootstrappedAdmin && existingUserDoc?.role !== 'teacher') {
+        let isInvitedStaff = false;
+        if (user.emailVerified && user.email) {
+          try {
+            const staffSnap = await getDocs(
+              query(
+                collection(db, 'staff_admins'),
+                where('email', '==', user.email.toLowerCase()),
+                where('status', '==', 'active'),
+                limit(1)
+              )
+            );
+            isInvitedStaff = !staffSnap.empty;
+          } catch {
+            isInvitedStaff = false;
+          }
+        }
         await signOutUser();
         setAccount(null);
         setMode('signed_out');
         return {
           ok: false,
-          error: 'Access denied. Only authorized admin or instructor accounts can sign in here.',
+          error: isInvitedStaff
+            ? 'Your email is listed in Staff & Admins, but your user role is not linked yet. Ask the primary owner to re-link your account in Staff & Admins.'
+            : 'Access denied. Only authorized admin or instructor accounts can sign in here.',
         };
       }
 
@@ -1394,6 +1458,26 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       setAuthReady(true);
     }
   }, [pushToast]);
+
+  const resendAdminVerificationEmail = useCallback(
+    async (
+      email: string,
+      password: string
+    ): Promise<{ ok: boolean; error?: string; alreadyVerified?: boolean }> => {
+      try {
+        const res = await resendVerificationForCredentials(email, password);
+        if (res.alreadyVerified) {
+          pushToast('Your email is already verified. Try signing in again.');
+        } else {
+          pushToast('Verification email sent. Check your inbox and Spam folder.');
+        }
+        return { ok: true, alreadyVerified: res.alreadyVerified };
+      } catch (err) {
+        return { ok: false, error: getAuthErrorMessage(err) };
+      }
+    },
+    [pushToast]
+  );
 
   const requestPasswordReset = useCallback(
     async (email: string): Promise<{ ok: boolean; error?: string }> => {
@@ -3535,6 +3619,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       loginWithEmailPassword,
       loginAdminWithEmailPassword,
       loginAdminWithGoogle,
+      resendAdminVerificationEmail,
       requestPasswordReset,
       changeStudentPassword,
       provisionStudentAccount,
@@ -3658,6 +3743,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       requestBrowserPushPermission,
       requestConfirm,
       requestPasswordReset,
+      resendAdminVerificationEmail,
       resetPreviewData,
       restoreAdminBackup,
       retryConnection,

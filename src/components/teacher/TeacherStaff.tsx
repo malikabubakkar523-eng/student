@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
   Plus,
@@ -12,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCampus } from '../../context/CampusContext';
 import { filterVisibleStaffAdmins, formatShortDate } from '../../utils/academicLogic';
+import { validatePasswordStrength } from '../../utils/security';
 import type { StaffAdmin } from '../../types/academic';
 import {
   Avatar,
@@ -20,6 +24,7 @@ import {
   inputClass,
   labelClass,
   Modal,
+  PillSelect,
   StatusBadge,
 } from '../ui/Primitives';
 
@@ -43,10 +48,12 @@ export function TeacherStaff() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [title, setTitle] = useState('');
   const [staffRole, setStaffRole] = useState<StaffAdmin['staffRole']>('admin');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const passwordStrength = useMemo(() => validatePasswordStrength(password), [password]);
 
   const visibleStaff = useMemo(() => filterVisibleStaffAdmins(staffAdmins), [staffAdmins]);
 
@@ -325,19 +332,17 @@ export function TeacherStaff() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="stf-role" className={labelClass}>Staff Role</label>
-              <div className="relative">
-                <UserCog className="w-4 h-4 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <select
-                  id="stf-role"
-                  value={staffRole}
-                  onChange={(e) => setStaffRole(e.target.value as StaffAdmin['staffRole'])}
-                  className={`${inputClass} pl-9`}
-                >
-                  <option value="admin">Full Admin</option>
-                  <option value="co_instructor">Co-Instructor</option>
-                  <option value="assistant">Teaching Assistant</option>
-                </select>
-              </div>
+              <PillSelect
+                id="stf-role"
+                icon={UserCog}
+                value={staffRole}
+                onChange={(e) => setStaffRole(e.target.value as StaffAdmin['staffRole'])}
+                className="w-full"
+              >
+                <option value="admin">Full Admin</option>
+                <option value="co_instructor">Co-Instructor</option>
+                <option value="assistant">Teaching Assistant</option>
+              </PillSelect>
             </div>
 
             <div>
@@ -355,18 +360,42 @@ export function TeacherStaff() {
 
           <div>
             <label htmlFor="stf-pass" className={labelClass}>
-              Initial Login Password {mode === 'firebase' ? '(Required for new accounts, 8+ chars)' : '(Optional in Preview)'}
+              Initial Login Password {mode === 'firebase' ? '(Required for new accounts, strong password)' : '(Optional in Preview)'}
             </label>
-            <input
-              id="stf-pass"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="8+ chars with uppercase, lowercase & number"
-              className={inputClass}
-            />
+            <div className="relative">
+              <input
+                id="stf-pass"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Example: CampusPass12"
+                className={`${inputClass} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B82A3] hover:text-[#0F274A] cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {password.length > 0 && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
+                {passwordStrength.valid ? (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#15803D]">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Strong password ready
+                  </span>
+                ) : (
+                  <span className="font-medium text-[#B45309]">
+                    {passwordStrength.errors[0]}
+                  </span>
+                )}
+              </div>
+            )}
             <p className="mt-1 text-[11px] text-[#526F99]">
-              Your own admin session stays signed in. New accounts receive a verification email before signing into /admin.
+              Must be 8+ characters with at least 1 uppercase letter, 1 lowercase letter, and 1 number. New accounts receive a verification email link before signing into /admin (or they can use Sign in with Google if already linked).
             </p>
           </div>
 

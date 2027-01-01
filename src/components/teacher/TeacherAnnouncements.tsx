@@ -57,6 +57,9 @@ import {
   inputClass,
   labelClass,
   Modal,
+  PillSelect,
+  SectionTabBar,
+  SectionTabButton,
   StatusBadge,
 } from '../ui/Primitives';
 
@@ -731,34 +734,17 @@ export function TeacherAnnouncements({
 
       {/* Filter Pills Row + Search Pill */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pb-1">
-          {tabItems.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <div key={item.id} className="relative pb-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer tabular-nums ${
-                    active
-                      ? 'bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white shadow-[0_6px_14px_-4px_rgba(37,99,235,0.45)]'
-                      : 'bg-[#FFFFFF] border border-[#DCE7F7] text-[#0F274A] hover:border-[#93C5FD] shadow-xs'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${active ? 'text-white' : 'text-[#1D4ED8]'}`} />
-                  <span>{item.label}</span>
-                </button>
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-2 right-2 bottom-0 h-[2px] rounded-full bg-[#1D4ED8]"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <SectionTabBar ariaLabel="Filter announcements by status">
+          {tabItems.map((item) => (
+            <SectionTabButton
+              key={item.id}
+              active={tab === item.id}
+              onClick={() => setTab(item.id)}
+              icon={item.icon}
+              label={item.label}
+            />
+          ))}
+        </SectionTabBar>
 
         <div className="relative w-full md:w-64 shrink-0">
           <Search className="w-4 h-4 text-[#1D4ED8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1031,59 +1017,56 @@ export function TeacherAnnouncements({
         >
           {/* Pill Selectors Row */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative inline-flex items-center">
-              <GraduationCap className="w-3.5 h-3.5 text-[#1D4ED8] absolute left-3 pointer-events-none" />
-              <select
-                aria-label="Broadcast audience class"
-                value={chatBatch}
-                onChange={(e) => setChatBatch(e.target.value)}
-                className="pl-8 pr-7 py-1.5 text-xs font-semibold bg-[#FFFFFF] border border-[#DCE7F7] rounded-full text-[#0F274A] shadow-xs cursor-pointer focus:outline-none focus:border-[#2563EB]"
-              >
-                <option value="All Batches">All Classes</option>
-                {batches.map((b) => (
-                  <option key={b.id} value={b.name}>{b.name}</option>
-                ))}
-              </select>
-            </div>
+            <PillSelect
+              icon={GraduationCap}
+              ariaLabel="Broadcast audience class"
+              value={chatBatch}
+              onChange={(e) => setChatBatch(e.target.value)}
+              size="sm"
+              className="min-w-[145px]"
+            >
+              <option value="All Batches">All Classes</option>
+              {batches.map((b) => (
+                <option key={b.id} value={b.name}>{b.name}</option>
+              ))}
+            </PillSelect>
 
-            <div className="relative inline-flex items-center">
-              <Users className="w-3.5 h-3.5 text-[#1D4ED8] absolute left-3 pointer-events-none" />
-              <select
-                aria-label="Announcement category"
-                value={chatCategory}
-                onChange={(e) => setChatCategory(e.target.value as Announcement['category'])}
-                className="pl-8 pr-7 py-1.5 text-xs font-semibold bg-[#FFFFFF] border border-[#DCE7F7] rounded-full text-[#0F274A] shadow-xs cursor-pointer focus:outline-none focus:border-[#2563EB]"
-              >
-                <option value="general">General</option>
-                <option value="deadline">Deadline</option>
-                <option value="event">Event</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
+            <PillSelect
+              icon={Users}
+              ariaLabel="Announcement category"
+              value={chatCategory}
+              onChange={(e) => setChatCategory(e.target.value as Announcement['category'])}
+              size="sm"
+              className="min-w-[130px]"
+            >
+              <option value="general">General</option>
+              <option value="deadline">Deadline</option>
+              <option value="event">Event</option>
+              <option value="urgent">Urgent</option>
+            </PillSelect>
 
-            <div className="relative flex-1 min-w-[200px] max-w-xs">
-              <Link2 className="w-3.5 h-3.5 text-[#1D4ED8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                aria-label="Attach Form URL"
-                value={chatFormId}
-                onChange={(e) => {
-                  const nextFormId = e.target.value;
-                  setChatFormId(nextFormId);
-                  const found = forms.find((f) => f.id === nextFormId);
-                  if (found && !chatTitle.trim()) {
-                    setChatTitle(`${found.title} — Form Link`);
-                  }
-                }}
-                className="w-full pl-8 pr-7 py-1.5 text-xs font-semibold bg-[#FFFFFF] border border-[#DCE7F7] rounded-full text-[#0F274A] shadow-xs cursor-pointer truncate focus:outline-none focus:border-[#2563EB]"
-              >
-                <option value="">Attach Form URL (Optional)…</option>
-                {forms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.title} ({f.batchName})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <PillSelect
+              icon={Link2}
+              ariaLabel="Attach Form URL"
+              value={chatFormId}
+              onChange={(e) => {
+                const nextFormId = e.target.value;
+                setChatFormId(nextFormId);
+                const found = forms.find((f) => f.id === nextFormId);
+                if (found && !chatTitle.trim()) {
+                  setChatTitle(`${found.title} — Form Link`);
+                }
+              }}
+              size="sm"
+              className="flex-1 min-w-[200px] max-w-xs"
+            >
+              <option value="">Attach Form URL (Optional)…</option>
+              {forms.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.title} ({f.batchName})
+                </option>
+              ))}
+            </PillSelect>
           </div>
 
           {/* Optional Title Input */}
@@ -1474,40 +1457,43 @@ export function TeacherAnnouncements({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="ann-batch" className={labelClass}>Audience Class</label>
-              <select
+              <PillSelect
                 id="ann-batch"
+                icon={GraduationCap}
                 value={batchName}
                 onChange={(e) => setBatchName(e.target.value)}
-                className={inputClass}
+                className="w-full"
               >
                 <option value="All Batches">All Classes</option>
                 {batches.map((b) => (
                   <option key={b.id} value={b.name}>{b.name}</option>
                 ))}
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label htmlFor="ann-cat" className={labelClass}>Category</label>
-              <select
+              <PillSelect
                 id="ann-cat"
+                icon={Users}
                 value={category}
                 onChange={(e) => setCategory(e.target.value as Announcement['category'])}
-                className={inputClass}
+                className="w-full"
               >
                 <option value="general">General</option>
                 <option value="deadline">Deadline</option>
                 <option value="event">Event</option>
                 <option value="urgent">Urgent</option>
-              </select>
+              </PillSelect>
             </div>
           </div>
           <div>
             <label htmlFor="ann-form" className={labelClass}>Attach Form URL (Optional)</label>
-            <select
+            <PillSelect
               id="ann-form"
+              icon={Link2}
               value={modalFormId}
               onChange={(e) => setModalFormId(e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="">None</option>
               {forms.map((f) => (
@@ -1515,7 +1501,7 @@ export function TeacherAnnouncements({
                   {f.title} ({f.batchName})
                 </option>
               ))}
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label htmlFor="ann-body" className={labelClass}>Message *</label>

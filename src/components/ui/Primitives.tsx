@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BellRing,
   CheckCircle2,
+  ChevronDown,
   Info,
   X,
   ZoomIn,
@@ -632,3 +633,109 @@ export function ConfirmDialog({
 
 export const btnSecondaryClass =
   'inline-flex items-center justify-center gap-2 px-3.5 py-2 text-sm font-semibold text-[#0F274A] bg-white hover:bg-[#EFF6FF] border border-[#C7D7EE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer';
+
+export function PillSelect({
+  id,
+  value,
+  onChange,
+  icon: Icon,
+  ariaLabel,
+  className = '',
+  selectClassName = '',
+  size = 'md',
+  children,
+}: {
+  id?: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  icon: React.ComponentType<{ className?: string }>;
+  ariaLabel?: string;
+  className?: string;
+  selectClassName?: string;
+  size?: 'sm' | 'md';
+  children: React.ReactNode;
+}) {
+  const heightCls = size === 'sm' ? 'min-h-[36px] py-1.5 text-xs' : 'min-h-[40px] py-2 text-[13px]';
+  return (
+    <div
+      className={`group relative inline-flex items-center rounded-full bg-[#FFFFFF] border-[1.5px] border-[#3B70F6]/85 hover:border-[#1D4ED8] focus-within:border-[#1D4ED8] focus-within:ring-2 focus-within:ring-[#2563EB]/20 transition-all shadow-[0_1px_2px_rgba(15,39,74,0.04)] shrink-0 ${className}`}
+    >
+      <Icon
+        className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1D4ED8] shrink-0 ${
+          size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'
+        }`}
+      />
+      <select
+        id={id}
+        value={value}
+        onChange={onChange}
+        aria-label={ariaLabel}
+        className={`appearance-none w-full bg-transparent pl-9.5 pr-9 ${heightCls} font-medium text-[#0F274A] rounded-full focus:outline-none cursor-pointer truncate ${selectClassName}`}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#0F274A] shrink-0 transition-transform group-focus-within:text-[#1D4ED8] ${
+          size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'
+        }`}
+      />
+    </div>
+  );
+}
+
+export function SectionTabBar({
+  children,
+  className = '',
+  ariaLabel = 'Section filter tabs',
+}: {
+  children: React.ReactNode;
+  className?: string;
+  ariaLabel?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`flex items-center gap-2 overflow-x-auto pb-2.5 pt-0.5 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function SectionTabButton({
+  active,
+  onClick,
+  icon: Icon,
+  label,
+  count,
+  className = '',
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`relative inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
+        active
+          ? 'bg-gradient-to-r from-[#0B5BFF] to-[#1D5BF5] text-white border-[#0B5BFF] shadow-[0_6px_14px_-4px_rgba(11,91,255,0.45)] after:content-[\'\'] after:absolute after:left-2 after:right-2 after:-bottom-[7px] after:h-[2.5px] after:rounded-full after:bg-[#0B5BFF]'
+          : 'bg-[#FFFFFF] text-[#0F274A] border-[#DCE7F7] hover:border-[#93C5FD] hover:bg-[#F8FBFF]'
+      } ${className}`}
+    >
+      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#1D4ED8]'}`} />
+      <span>
+        {label}
+        {typeof count === 'number' ? ` (${count})` : ''}
+      </span>
+    </button>
+  );
+}
+

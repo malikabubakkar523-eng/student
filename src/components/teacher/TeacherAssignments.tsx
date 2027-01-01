@@ -1,7 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
+  CheckCircle2,
+  Clock,
   Copy,
   FileSpreadsheet,
+  FolderKanban,
   FolderPlus,
   Pencil,
   Plus,
@@ -24,6 +27,8 @@ import {
   inputClass,
   labelClass,
   Modal,
+  SectionTabBar,
+  SectionTabButton,
   StatusBadge,
 } from '../ui/Primitives';
 import { ManualAssignmentForm } from './ManualAssignmentForm';
@@ -218,36 +223,39 @@ export function TeacherAssignments({
       </div>
 
       {/* Tabs & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EEFA] pb-3">
-        <div className="flex items-center gap-2 overflow-x-auto text-xs font-semibold">
-          {([
-            { id: 'all', label: `All (${counts.all})` },
-            { id: 'open', label: `Open (${counts.open})` },
-            { id: 'closed', label: `Closed (${counts.closed})` },
-          ] as const).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setStatusTab(t.id)}
-              className={`px-3.5 py-2 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
-                statusTab === t.id
-                  ? 'border-[#1D4ED8] text-[#1D4ED8] font-bold'
-                  : 'border-transparent text-[#526F99] hover:text-[#0F274A]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <SectionTabBar ariaLabel="Filter assignments by status">
+          <SectionTabButton
+            active={statusTab === 'all'}
+            onClick={() => setStatusTab('all')}
+            icon={FolderKanban}
+            label="All"
+            count={counts.all}
+          />
+          <SectionTabButton
+            active={statusTab === 'open'}
+            onClick={() => setStatusTab('open')}
+            icon={Clock}
+            label="Open"
+            count={counts.open}
+          />
+          <SectionTabButton
+            active={statusTab === 'closed'}
+            onClick={() => setStatusTab('closed')}
+            icon={CheckCircle2}
+            label="Closed"
+            count={counts.closed}
+          />
+        </SectionTabBar>
 
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full sm:w-56 shrink-0">
+          <Search className="w-4 h-4 text-[#1D4ED8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search assignments…"
-            className={`${inputClass} pl-8 py-1.5 w-52 text-xs`}
+            className="w-full pl-10 pr-4 py-2 text-xs bg-[#FFFFFF] border border-[#DCE7F7] rounded-full text-[#0F274A] placeholder:text-[#7D95B5] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 shadow-xs"
           />
         </div>
       </div>

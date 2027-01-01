@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
   CalendarClock,
+  CheckCircle2,
   ClipboardCheck,
+  Clock,
   ExternalLink,
   FileSpreadsheet,
   FolderPlus,
@@ -32,6 +34,8 @@ import {
   inputClass,
   labelClass,
   Modal,
+  SectionTabBar,
+  SectionTabButton,
   StatusBadge,
 } from '../ui/Primitives';
 
@@ -252,29 +256,32 @@ export function StudentAssignments({ focusTarget, searchQuery = '' }: StudentAss
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DCE7F7]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2">
         <div>
           <h2 className="font-display text-base sm:text-lg font-bold text-[#0F274A]">My Assignments</h2>
         </div>
 
-        <div className="inline-flex p-1 bg-white border border-[#DCE7F7] rounded-xl shadow-xs shrink-0 self-start sm:self-auto">
-          {([
-            ['all', `All (${allMyAssignments.length})`],
-            ['pending', 'Pending'],
-            ['submitted', 'Submitted'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setFilterTab(id)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                filterTab === id ? 'bg-[#1D4ED8] text-white' : 'text-[#526F99] hover:text-[#0F274A]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SectionTabBar ariaLabel="Filter my assignments">
+          <SectionTabButton
+            active={filterTab === 'all'}
+            onClick={() => setFilterTab('all')}
+            icon={ClipboardCheck}
+            label="All"
+            count={allMyAssignments.length}
+          />
+          <SectionTabButton
+            active={filterTab === 'pending'}
+            onClick={() => setFilterTab('pending')}
+            icon={Clock}
+            label="Pending"
+          />
+          <SectionTabButton
+            active={filterTab === 'submitted'}
+            onClick={() => setFilterTab('submitted')}
+            icon={CheckCircle2}
+            label="Submitted"
+          />
+        </SectionTabBar>
       </div>
 
       {myAssignments.length === 0 ? (

@@ -457,7 +457,7 @@ service cloud.firestore {
     }
 
     match /staff_admins/{staffId} {
-      allow get, list: if isTeacher();
+      allow get, list: if isTeacher() || (isEmailVerified() && existing().email == request.auth.token.email && existing().status == 'active');
       allow create: if isValidId(staffId) && isTeacher() && isValidStaffAdmin(incoming()) && incoming().id == staffId &&
                        (isBootstrappedAdmin() || incoming().email != 'malikabubakkar523@gmail.com');
       allow update: if isValidId(staffId) && isTeacher() && isValidStaffAdmin(incoming()) && incoming().id == staffId &&

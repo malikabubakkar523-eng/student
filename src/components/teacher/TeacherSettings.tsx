@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Clock,
   Database,
   Download,
+  Globe,
   HardDriveDownload,
   History,
   Plus,
@@ -21,6 +23,7 @@ import {
   inputClass,
   labelClass,
   Modal,
+  PillSelect,
 } from '../ui/Primitives';
 
 export function TeacherSettings() {
@@ -228,20 +231,32 @@ export function TeacherSettings() {
           </div>
           <div>
             <label htmlFor="cfg-tz" className={labelClass}>Configured Timezone</label>
-            <select id="cfg-tz" value={timezone} onChange={(e) => setTimezone(e.target.value)} className={inputClass}>
+            <PillSelect
+              id="cfg-tz"
+              icon={Globe}
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value)}
+              className="w-full"
+            >
               <option value="Asia/Karachi">Asia/Karachi (PKT, UTC+5)</option>
               <option value="UTC">UTC</option>
               <option value="Asia/Dubai">Asia/Dubai (UTC+4)</option>
               <option value="Europe/London">Europe/London</option>
               <option value="America/New_York">America/New_York</option>
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label htmlFor="cfg-late" className={labelClass}>Default Late Submission Policy</label>
-            <select id="cfg-late" value={defaultLatePolicy} onChange={(e) => setDefaultLatePolicy(e.target.value as LatePolicy)} className={inputClass}>
+            <PillSelect
+              id="cfg-late"
+              icon={Clock}
+              value={defaultLatePolicy}
+              onChange={(e) => setDefaultLatePolicy(e.target.value as LatePolicy)}
+              className="w-full"
+            >
               <option value="allow_late">Accept &amp; mark Late</option>
               <option value="reject_late">Reject past deadline</option>
-            </select>
+            </PillSelect>
           </div>
           <div>
             <label htmlFor="cfg-mb" className={labelClass}>Default Max Attachment Size (MB)</label>

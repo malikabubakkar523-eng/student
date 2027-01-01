@@ -25,6 +25,7 @@ import {
   ClipboardCheck,
   Clock,
   FileSpreadsheet,
+  GraduationCap,
   Megaphone,
   TrendingUp,
   Users,
@@ -38,7 +39,7 @@ import {
   matchesClassScope,
 } from '../../utils/academicLogic';
 import type { TeacherNavPage } from '../../types/academic';
-import { Avatar, StatusBadge } from '../ui/Primitives';
+import { Avatar, PillSelect, StatusBadge } from '../ui/Primitives';
 
 interface TeacherDashboardProps {
   onNavigate: (page: TeacherNavPage) => void;
@@ -283,12 +284,14 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <select
+          <PillSelect
             id="dash-batch-filter"
-            aria-label="Filter dashboard by class"
+            icon={GraduationCap}
+            ariaLabel="Filter dashboard by class"
             value={activeClassId}
             onChange={(e) => setActiveClassId(e.target.value)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#FFFFFF] border border-[#C7D7EE] text-[#0F274A] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 cursor-pointer"
+            size="sm"
+            className="min-w-[165px]"
           >
             <option value="all">All Classes ({batches.length})</option>
             {batches.map((b) => (
@@ -296,7 +299,7 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
                 {b.name}
               </option>
             ))}
-          </select>
+          </PillSelect>
 
           <div className="hidden sm:block px-3 py-1.5 rounded-lg bg-[#1D4ED8] text-white text-xs font-semibold shadow-xs">
             {settings.academicTerm || '2026–2027'} · {currentBatchLabel}
@@ -727,40 +730,30 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
                   : 'Submission Timing Breakdown'}
               </h3>
             </div>
-            <div className="inline-flex p-0.5 rounded-lg bg-[#EFF5FF] border border-[#DCE7F7]">
-              <button
-                type="button"
-                onClick={() => setPerfTab('grades')}
-                className={`px-2 py-1 text-[10.5px] font-semibold rounded-md transition-colors cursor-pointer ${
-                  perfTab === 'grades'
-                    ? 'bg-white text-[#0F274A] shadow-xs'
-                    : 'text-[#526F99]'
-                }`}
-              >
-                Grades
-              </button>
-              <button
-                type="button"
-                onClick={() => setPerfTab('learners')}
-                className={`px-2 py-1 text-[10.5px] font-semibold rounded-md transition-colors cursor-pointer ${
-                  perfTab === 'learners'
-                    ? 'bg-white text-[#0F274A] shadow-xs'
-                    : 'text-[#526F99]'
-                }`}
-              >
-                Learners
-              </button>
-              <button
-                type="button"
-                onClick={() => setPerfTab('timing')}
-                className={`px-2 py-1 text-[10.5px] font-semibold rounded-md transition-colors cursor-pointer ${
-                  perfTab === 'timing'
-                    ? 'bg-white text-[#0F274A] shadow-xs'
-                    : 'text-[#526F99]'
-                }`}
-              >
-                Timing
-              </button>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {([
+                { id: 'grades', label: 'Grades', icon: Award },
+                { id: 'learners', label: 'Learners', icon: Users },
+                { id: 'timing', label: 'Timing', icon: Clock },
+              ] as const).map((t) => {
+                const Icon = t.icon;
+                const active = perfTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setPerfTab(t.id)}
+                    className={`relative inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-gradient-to-r from-[#0B5BFF] to-[#1D5BF5] text-white border-[#0B5BFF] shadow-[0_4px_10px_-3px_rgba(11,91,255,0.45)] after:content-[\'\'] after:absolute after:left-1.5 after:right-1.5 after:-bottom-[5px] after:h-[2px] after:rounded-full after:bg-[#0B5BFF]'
+                        : 'bg-[#FFFFFF] text-[#0F274A] border-[#DCE7F7] hover:border-[#93C5FD]'
+                    }`}
+                  >
+                    <Icon className={`w-3 h-3 shrink-0 ${active ? 'text-white' : 'text-[#1D4ED8]'}`} />
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -964,26 +957,31 @@ export function TeacherDashboard({ onNavigate }: TeacherDashboardProps) {
                 Manage <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#EFF5FF] overflow-x-auto">
-              {[
-                { id: 'deadlines', label: 'Deadlines' },
-                { id: 'sessions', label: 'Sessions' },
-                { id: 'notices', label: 'Notices' },
-                { id: 'students', label: 'Students' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setFeedTab(t.id as typeof feedTab)}
-                  className={`flex-1 px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                    feedTab === t.id
-                      ? 'bg-white text-[#0F274A] shadow-xs'
-                      : 'text-[#526F99]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {([
+                { id: 'deadlines', label: 'Deadlines', icon: CalendarClock },
+                { id: 'sessions', label: 'Sessions', icon: Video },
+                { id: 'notices', label: 'Notices', icon: Megaphone },
+                { id: 'students', label: 'Students', icon: Users },
+              ] as const).map((t) => {
+                const Icon = t.icon;
+                const active = feedTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setFeedTab(t.id)}
+                    className={`relative flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-gradient-to-r from-[#0B5BFF] to-[#1D5BF5] text-white border-[#0B5BFF] shadow-[0_4px_10px_-3px_rgba(11,91,255,0.45)] after:content-[\'\'] after:absolute after:left-1.5 after:right-1.5 after:-bottom-[5px] after:h-[2px] after:rounded-full after:bg-[#0B5BFF]'
+                        : 'bg-[#FFFFFF] text-[#0F274A] border-[#DCE7F7] hover:border-[#93C5FD]'
+                    }`}
+                  >
+                    <Icon className={`w-3 h-3 shrink-0 ${active ? 'text-white' : 'text-[#1D4ED8]'}`} />
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

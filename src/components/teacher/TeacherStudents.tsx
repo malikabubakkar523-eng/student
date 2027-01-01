@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Calendar,
+  CheckCircle2,
   CheckSquare,
   Download,
   Eye,
+  GraduationCap,
   ImagePlus,
   Pencil,
   Plus,
@@ -24,6 +27,7 @@ import {
   inputClass,
   labelClass,
   Modal,
+  PillSelect,
   SlideDrawer,
   StatusBadge,
 } from '../ui/Primitives';
@@ -497,8 +501,8 @@ export function TeacherStudents({
 
       {/* Filters */}
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-[#1D4ED8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => {
@@ -506,51 +510,57 @@ export function TeacherStudents({
               setPage(1);
             }}
             placeholder="Search students..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg placeholder:text-[#7D95B5] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition-colors"
+            className="w-full pl-10 pr-4 py-2 text-xs bg-[#FFFFFF] text-[#0F274A] border border-[#DCE7F7] rounded-full placeholder:text-[#7D95B5] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 focus:border-[#2563EB] transition-colors shadow-xs"
           />
         </div>
-        <select
-          aria-label="Filter students by batch"
+        <PillSelect
+          icon={GraduationCap}
+          ariaLabel="Filter students by batch"
           value={batchFilter}
           onChange={(e) => {
             setBatchFilter(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] shrink-0 cursor-pointer"
+          size="sm"
+          className="min-w-[145px]"
         >
           <option value="all">All Batches</option>
           {availableBatchOptions.map((name) => (
             <option key={name} value={name}>{name}</option>
           ))}
-        </select>
-        <select
-          aria-label="Filter students by session"
+        </PillSelect>
+        <PillSelect
+          icon={Calendar}
+          ariaLabel="Filter students by session"
           value={sessionFilter}
           onChange={(e) => {
             setSessionFilter(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] shrink-0 cursor-pointer"
+          size="sm"
+          className="min-w-[145px]"
         >
           <option value="all">All Sessions</option>
           {availableSessionOptions.map((sess) => (
             <option key={sess} value={sess}>{sess}</option>
           ))}
-        </select>
-        <select
-          aria-label="Filter students by status"
+        </PillSelect>
+        <PillSelect
+          icon={CheckCircle2}
+          ariaLabel="Filter students by status"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] shrink-0 cursor-pointer"
+          size="sm"
+          className="min-w-[145px]"
         >
           <option value="all">All Statuses</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
           <option value="graduated">Graduated</option>
-        </select>
+        </PillSelect>
       </div>
 
       {/* Multi-Select Bulk Action Bar */}
@@ -562,40 +572,42 @@ export function TeacherStudents({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
-              <select
-                aria-label="Bulk target batch"
+              <PillSelect
+                icon={GraduationCap}
+                ariaLabel="Bulk target batch"
                 value={bulkBatchId}
                 onChange={(e) => setBulkBatchId(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-white border border-[#C7D7EE] rounded-lg text-[#0F274A]"
+                size="sm"
               >
                 {batches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
                 ))}
-              </select>
+              </PillSelect>
               <button
                 type="button"
                 onClick={() => void handleBulkBatchApply()}
-                className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#C7D7EE] text-[#0F274A] hover:bg-[#DBEAFE] rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold bg-white border border-[#C7D7EE] text-[#0F274A] hover:bg-[#DBEAFE] rounded-full cursor-pointer"
               >
                 Move Batch
               </button>
             </div>
 
             <div className="flex items-center gap-1.5">
-              <select
-                aria-label="Bulk target status"
+              <PillSelect
+                icon={CheckCircle2}
+                ariaLabel="Bulk target status"
                 value={bulkStatus}
                 onChange={(e) => setBulkStatus(e.target.value as StudentProfile['status'])}
-                className="px-2.5 py-1.5 text-xs bg-white border border-[#C7D7EE] rounded-lg text-[#0F274A]"
+                size="sm"
               >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
                 <option value="graduated">Graduated</option>
-              </select>
+              </PillSelect>
               <button
                 type="button"
                 onClick={() => void handleBulkStatusApply()}
-                className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#C7D7EE] text-[#0F274A] hover:bg-[#DBEAFE] rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold bg-white border border-[#C7D7EE] text-[#0F274A] hover:bg-[#DBEAFE] rounded-full cursor-pointer"
               >
                 Apply Status
               </button>
@@ -711,8 +723,9 @@ export function TeacherStudents({
                         </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <select
-                          aria-label={`Change status for ${s.fullName}`}
+                        <PillSelect
+                          icon={CheckCircle2}
+                          ariaLabel={`Change status for ${s.fullName}`}
                           value={s.status}
                           onChange={(e) =>
                             void saveStudent(
@@ -720,12 +733,13 @@ export function TeacherStudents({
                               false
                             )
                           }
-                          className="text-xs font-semibold px-2 py-1 rounded-md border border-[#C7D7EE] bg-white text-[#0F274A] cursor-pointer"
+                          size="sm"
+                          className="min-w-[125px]"
                         >
                           <option value="active">Active</option>
                           <option value="inactive">Inactive</option>
                           <option value="graduated">Graduated</option>
-                        </select>
+                        </PillSelect>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
@@ -948,11 +962,17 @@ export function TeacherStudents({
             </div>
             <div>
               <label htmlFor="st-status" className={labelClass}>Status</label>
-              <select id="st-status" value={status} onChange={(e) => setStatus(e.target.value as StudentProfile['status'])} className={inputClass}>
+              <PillSelect
+                id="st-status"
+                icon={CheckCircle2}
+                value={status}
+                onChange={(e) => setStatus(e.target.value as StudentProfile['status'])}
+                className="w-full"
+              >
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
                 <option value="graduated">Graduated</option>
-              </select>
+              </PillSelect>
             </div>
             <div>
               <label htmlFor="st-session" className={labelClass}>Session</label>

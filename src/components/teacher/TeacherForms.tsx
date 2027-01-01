@@ -12,6 +12,7 @@ import {
   Eye,
   FileSpreadsheet,
   FolderPlus,
+  GraduationCap,
   ImagePlus,
   Link2,
   Megaphone,
@@ -42,6 +43,9 @@ import {
   inputClass,
   labelClass,
   Modal,
+  PillSelect,
+  SectionTabBar,
+  SectionTabButton,
   SlideDrawer,
   StatusBadge,
 } from '../ui/Primitives';
@@ -701,31 +705,21 @@ export function TeacherForms({
         </div>
 
         {/* Questions / Settings Sub-tabs */}
-        <div className="flex items-center gap-6 border-b border-[#DCE7F7] px-1">
-          <button
-            type="button"
+        <SectionTabBar ariaLabel="Form builder sections">
+          <SectionTabButton
+            active={builderTab === 'questions'}
             onClick={() => setBuilderTab('questions')}
-            className={`pb-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-              builderTab === 'questions'
-                ? 'border-[#1D4ED8] text-[#1D4ED8]'
-                : 'border-transparent text-[#526F99] hover:text-[#0F274A]'
-            }`}
-          >
-            Questions ({questions.length})
-          </button>
-          <button
-            type="button"
+            icon={ClipboardList}
+            label="Questions"
+            count={questions.length}
+          />
+          <SectionTabButton
+            active={builderTab === 'settings'}
             onClick={() => setBuilderTab('settings')}
-            className={`inline-flex items-center gap-1.5 pb-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-              builderTab === 'settings'
-                ? 'border-[#1D4ED8] text-[#1D4ED8]'
-                : 'border-transparent text-[#526F99] hover:text-[#0F274A]'
-            }`}
-          >
-            <Settings2 className="w-3.5 h-3.5" />
-            Form Settings
-          </button>
-        </div>
+            icon={Settings2}
+            label="Form Settings"
+          />
+        </SectionTabBar>
 
         {builderTab === 'settings' ? (
           <div className="bg-white border border-[#DCE7F7] rounded-xl p-6 space-y-5 shadow-xs">
@@ -735,12 +729,18 @@ export function TeacherForms({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="fb-batch" className={labelClass}>Target Audience Batch</label>
-                <select id="fb-batch" value={batchName} onChange={(e) => setBatchName(e.target.value)} className={inputClass}>
+                <PillSelect
+                  id="fb-batch"
+                  icon={GraduationCap}
+                  value={batchName}
+                  onChange={(e) => setBatchName(e.target.value)}
+                  className="w-full"
+                >
                   <option value="All Batches">All Batches</option>
                   {batches.map((b) => (
                     <option key={b.id} value={b.name}>{b.name}</option>
                   ))}
-                </select>
+                </PillSelect>
               </div>
               <div>
                 <label htmlFor="fb-close" className={labelClass}>Closing Date &amp; Time (Optional)</label>
@@ -1634,26 +1634,29 @@ export function TeacherForms({
       </div>
 
       {/* Form Type Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-[#E5EEFA] text-xs font-semibold">
-        {([
-          { id: 'all', label: `All Forms (${formTypeCounts.all})` },
-          { id: 'assignment', label: `Assignment Forms (${formTypeCounts.assignment})` },
-          { id: 'other', label: `Other Forms (${formTypeCounts.other})` },
-        ] as const).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setFormTypeFilter(t.id)}
-            className={`px-3.5 py-2.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-              formTypeFilter === t.id
-                ? 'border-[#1D4ED8] text-[#1D4ED8] font-bold'
-                : 'border-transparent text-[#526F99] hover:text-[#0F274A]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <SectionTabBar ariaLabel="Filter forms by type">
+        <SectionTabButton
+          active={formTypeFilter === 'all'}
+          onClick={() => setFormTypeFilter('all')}
+          icon={FileSpreadsheet}
+          label="All Forms"
+          count={formTypeCounts.all}
+        />
+        <SectionTabButton
+          active={formTypeFilter === 'assignment'}
+          onClick={() => setFormTypeFilter('assignment')}
+          icon={FolderPlus}
+          label="Assignment Forms"
+          count={formTypeCounts.assignment}
+        />
+        <SectionTabButton
+          active={formTypeFilter === 'other'}
+          onClick={() => setFormTypeFilter('other')}
+          icon={ClipboardList}
+          label="Other Forms"
+          count={formTypeCounts.other}
+        />
+      </SectionTabBar>
 
       {filteredForms.length === 0 ? (
         <EmptyState

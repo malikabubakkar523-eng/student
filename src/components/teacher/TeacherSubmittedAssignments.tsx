@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Archive,
   ArrowLeft,
   ArrowUpRight,
   Calendar,
   Check,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
   ExternalLink,
   GitBranch,
   Globe,
+  GraduationCap,
   History,
+  Layers,
   MoreVertical,
   Search,
   UserX,
@@ -34,6 +38,9 @@ import {
   ImageLightbox,
   inputClass,
   labelClass,
+  PillSelect,
+  SectionTabBar,
+  SectionTabButton,
   SlideDrawer,
   StatusBadge,
 } from '../ui/Primitives';
@@ -415,35 +422,46 @@ export function TeacherSubmittedAssignments({
         </div>
 
         {/* History Filters Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#DCE7F7] rounded-xl px-4 py-3 shadow-xs">
-          <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#FFFFFF] border border-[#DCE7F7]">
-            {([
-              { id: 'previous', label: `Previous & Closed (${historyTabCounts.previous})` },
-              { id: 'all', label: `All (${historyTabCounts.all})` },
-              { id: 'open', label: `Active Week (${historyTabCounts.open})` },
-              { id: 'archived', label: `Archived (${historyTabCounts.archived})` },
-            ] as const).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setHistoryStatusFilter(tab.id)}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-                  historyStatusFilter === tab.id
-                    ? 'bg-[#1D4ED8] text-white'
-                    : 'text-[#476285] hover:text-[#0F274A]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-[#DCE7F7] rounded-xl px-4 py-3 shadow-xs">
+          <SectionTabBar ariaLabel="Filter assignment history by status">
+            <SectionTabButton
+              active={historyStatusFilter === 'previous'}
+              onClick={() => setHistoryStatusFilter('previous')}
+              icon={History}
+              label="Previous & Closed"
+              count={historyTabCounts.previous}
+            />
+            <SectionTabButton
+              active={historyStatusFilter === 'all'}
+              onClick={() => setHistoryStatusFilter('all')}
+              icon={Layers}
+              label="All"
+              count={historyTabCounts.all}
+            />
+            <SectionTabButton
+              active={historyStatusFilter === 'open'}
+              onClick={() => setHistoryStatusFilter('open')}
+              icon={Clock}
+              label="Active Week"
+              count={historyTabCounts.open}
+            />
+            <SectionTabButton
+              active={historyStatusFilter === 'archived'}
+              onClick={() => setHistoryStatusFilter('archived')}
+              icon={Archive}
+              label="Archived"
+              count={historyTabCounts.archived}
+            />
+          </SectionTabBar>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-            <select
-              aria-label="Filter history by class"
+            <PillSelect
+              icon={GraduationCap}
+              ariaLabel="Filter history by class"
               value={selectedClassFilter}
               onChange={(e) => setSelectedClassFilter(e.target.value)}
-              className="w-auto min-w-[140px] max-w-[190px] px-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition-colors shrink-0"
+              size="sm"
+              className="min-w-[155px] max-w-[210px]"
             >
               <option value="all">All Classes</option>
               {availableClassOptions.map((name) => (
@@ -451,15 +469,15 @@ export function TeacherSubmittedAssignments({
                   {name}
                 </option>
               ))}
-            </select>
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </PillSelect>
+            <div className="relative flex-1 min-w-[180px] sm:w-56">
+              <Search className="w-3.5 h-3.5 text-[#1D4ED8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
                 placeholder="Search assignment history…"
-                className={`${inputClass} pl-8 py-1.5 text-xs`}
+                className="w-full pl-9 pr-4 py-2 text-xs bg-[#FFFFFF] border border-[#DCE7F7] rounded-full text-[#0F274A] placeholder:text-[#7D95B5] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
               />
             </div>
           </div>
@@ -640,11 +658,13 @@ export function TeacherSubmittedAssignments({
 
         {/* Class Filter + Assignment Filter + Full-Page History Trigger */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <select
-            aria-label="Filter submissions by class"
+          <PillSelect
+            icon={GraduationCap}
+            ariaLabel="Filter submissions by class"
             value={selectedClassFilter}
             onChange={(e) => setSelectedClassFilter(e.target.value)}
-            className="w-auto min-w-[140px] max-w-[190px] px-3 py-2 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition-colors shrink-0"
+            size="sm"
+            className="min-w-[155px] max-w-[205px]"
           >
             <option value="all">All Classes</option>
             {availableClassOptions.map((name) => (
@@ -652,24 +672,23 @@ export function TeacherSubmittedAssignments({
                 {name}
               </option>
             ))}
-          </select>
+          </PillSelect>
 
-          <div className="relative">
-            <Calendar className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              aria-label="Filter submissions by assignment"
-              value={selectedAssignmentId}
-              onChange={(e) => setSelectedAssignmentId(e.target.value)}
-              className="w-auto max-w-[240px] pl-8 pr-3 py-2 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition-colors shrink-0"
-            >
-              <option value="all">All Active Week ({currentAssignments.length})</option>
-              {sortedAssignments.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.title} · {a.batchName} ({formatShortDate(a.startAt)})
-                </option>
-              ))}
-            </select>
-          </div>
+          <PillSelect
+            icon={Calendar}
+            ariaLabel="Filter submissions by assignment"
+            value={selectedAssignmentId}
+            onChange={(e) => setSelectedAssignmentId(e.target.value)}
+            size="sm"
+            className="min-w-[180px] max-w-[260px]"
+          >
+            <option value="all">All Active Week ({currentAssignments.length})</option>
+            {sortedAssignments.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.title} · {a.batchName} ({formatShortDate(a.startAt)})
+              </option>
+            ))}
+          </PillSelect>
 
           <div className="relative" ref={menuRef}>
             <button
@@ -708,44 +727,38 @@ export function TeacherSubmittedAssignments({
 
       {/* 3 Action Buttons / Tabs Bar: Submitted, Unsubmitted, Checked */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-white border border-[#DCE7F7]">
-          <button
-            type="button"
+        <SectionTabBar ariaLabel="Submission view tabs">
+          <SectionTabButton
+            active={mainTab === 'submitted'}
             onClick={() => setMainTab('submitted')}
-            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mainTab === 'submitted' ? 'bg-[#1D4ED8] text-white' : 'text-[#476285]'
-            }`}
-          >
-            Submitted ({counts.submitted})
-          </button>
-          <button
-            type="button"
+            icon={ClipboardCheck}
+            label="Submitted"
+            count={counts.submitted}
+          />
+          <SectionTabButton
+            active={mainTab === 'unsubmitted'}
             onClick={() => setMainTab('unsubmitted')}
-            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mainTab === 'unsubmitted' ? 'bg-[#1D4ED8] text-white' : 'text-[#476285]'
-            }`}
-          >
-            Unsubmitted ({unsubmittedStudents.length})
-          </button>
-          <button
-            type="button"
+            icon={UserX}
+            label="Unsubmitted"
+            count={unsubmittedStudents.length}
+          />
+          <SectionTabButton
+            active={mainTab === 'checked'}
             onClick={() => setMainTab('checked')}
-            className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mainTab === 'checked' ? 'bg-[#1D4ED8] text-white' : 'text-[#476285]'
-            }`}
-          >
-            Checked ({counts.checked})
-          </button>
-        </div>
+            icon={CheckCircle2}
+            label="Checked"
+            count={counts.checked}
+          />
+        </SectionTabBar>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#1D5BF5] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search student or project…"
-            className={`${inputClass} pl-9 text-xs`}
+            className={`${inputClass} pl-10 pr-4 h-10 rounded-full border-[#3B70F6]/55 focus:border-[#1D5BF5] text-xs shadow-2xs`}
           />
         </div>
       </div>

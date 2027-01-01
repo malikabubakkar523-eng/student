@@ -127,6 +127,25 @@ export function PortalShell({
     await requestBrowserPushPermission();
   };
 
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNotifOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024;
+    const prevOverflow = document.body.style.overflow;
+    if (isMobileViewport) {
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (isMobileViewport) {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
+  }, [notifOpen]);
+
   const desktopAsideRef = useRef<HTMLElement | null>(null);
   const sidebarHeaderRef = useRef<HTMLDivElement | null>(null);
   const brandTextRef = useRef<HTMLSpanElement | null>(null);
@@ -805,7 +824,7 @@ export function PortalShell({
                 </button>
 
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#DCE7F7] rounded-xl shadow-xl overflow-hidden z-40">
+                  <div className="hidden lg:block absolute right-0 mt-2 w-96 bg-white border border-[#DCE7F7] rounded-xl shadow-xl overflow-hidden z-40">
                     <div className="px-4 py-3 border-b border-[#E5EEFA] bg-[#FFFFFF] flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-[#0F274A]">Notifications</span>
@@ -1166,6 +1185,149 @@ export function PortalShell({
           </button>
         )}
       </nav>
+
+      {/* Dedicated Full-Screen Mobile Notifications Page */}
+      {notifOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Notifications"
+          className="fixed inset-0 z-[60] lg:hidden bg-[#FFFFFF] flex flex-col"
+        >
+          <header className="h-14 px-4 border-b border-[#E6EFFA] bg-[#FFFFFF] flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setNotifOpen(false)}
+                aria-label="Back from notifications"
+                className="w-9 h-9 rounded-full bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="w-4.5 h-4.5" />
+              </button>
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="font-display text-base font-bold text-[#0F274A] truncate">
+                  Notifications
+                </h2>
+                {unreadCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#1D4ED8] text-white font-mono text-[10.5px] font-bold shrink-0">
+                    {unreadCount}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={markAllNotificationsRead}
+                className="text-xs font-semibold text-[#1D4ED8] hover:underline whitespace-nowrap shrink-0 cursor-pointer px-2 py-1"
+              >
+                Mark all read
+              </button>
+            )}
+          </header>
+
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-[#FFFFFF]">
+            {browserPushStatus === 'default' && (
+              <div className="p-3.5 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-white text-[#1D4ED8] flex items-center justify-center shrink-0 shadow-xs">
+                    <BellRing className="w-4.5 h-4.5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0F274A]">Enable Device Alerts</p>
+                    <p className="text-[11px] text-[#476285]">
+                      Receive instant alerts for new notices and tasks.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void requestBrowserPushPermission()}
+                  className="px-3.5 py-2 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                >
+                  Enable
+                </button>
+              </div>
+            )}
+
+            {visibleNotifs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center text-center py-20 px-6">
+                <div className="w-14 h-14 rounded-2xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center mb-4">
+                  <Bell className="w-7 h-7" />
+                </div>
+                <h3 className="font-display text-base font-bold text-[#0F274A]">
+                  You are all caught up
+                </h3>
+                <p className="mt-1.5 text-sm text-[#526F99] max-w-xs leading-relaxed">
+                  New assignments, grades, form links, and announcements will appear clearly here.
+                </p>
+              </div>
+            ) : (
+              visibleNotifs.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => handleOpenNotifItem(n)}
+                  className={`w-full text-left p-4 rounded-2xl border transition-colors cursor-pointer ${
+                    !n.read
+                      ? 'bg-[#EFF6FF]/75 border-[#93C5FD]'
+                      : 'bg-[#FFFFFF] border-[#DCE7F7] hover:bg-[#F8FBFF]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          !n.read ? 'bg-[#1D4ED8] text-white' : 'bg-[#EFF6FF] text-[#1D4ED8]'
+                        }`}
+                      >
+                        <Bell className="w-4 h-4" />
+                      </div>
+                      <span className="text-sm font-bold text-[#0F274A] leading-snug">
+                        {n.title}
+                      </span>
+                    </div>
+                    {!n.read && <span className="w-2.5 h-2.5 mt-1.5 rounded-full bg-[#1D4ED8] shrink-0" />}
+                  </div>
+
+                  <p className="mt-2.5 text-[13px] text-[#39557D] leading-relaxed whitespace-pre-wrap">
+                    {n.message}
+                  </p>
+
+                  <div className="mt-3 pt-2.5 border-t border-[#E5EEFA] flex items-center justify-between text-xs">
+                    <span className="font-mono text-[#6B82A3]">{formatShortDate(n.createdAt)}</span>
+                    <span className="font-semibold text-[#1D4ED8]">Open →</span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+
+          <footer className="px-4 py-3 border-t border-[#E6EFFA] bg-[#FFFFFF] flex items-center justify-between gap-3 shrink-0">
+            {role === 'teacher' ? (
+              <button
+                type="button"
+                onClick={() => handleNavClick('submitted_assignments')}
+                className="text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+              >
+                View submitted assignments →
+              </button>
+            ) : (
+              <span className="text-xs text-[#526F99]">
+                {browserPushStatus === 'granted' ? 'Push alerts active' : 'Tap any card to open'}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setNotifOpen(false)}
+              className="px-4 py-2 rounded-full bg-[#0F274A] text-white text-xs font-semibold cursor-pointer"
+            >
+              Done
+            </button>
+          </footer>
+        </div>
+      )}
     </div>
   );
 }

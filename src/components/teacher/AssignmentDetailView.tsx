@@ -38,6 +38,8 @@ import {
   ImageLightbox,
   inputClass,
   labelClass,
+  SectionTabBar,
+  SectionTabButton,
   SlideDrawer,
   StatusBadge,
 } from '../ui/Primitives';
@@ -475,58 +477,43 @@ export function AssignmentDetailView({
 
       {/* Table Controls Bar: Submitted / Unsubmitted / Checked Tabs + Search + Export CSV */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#DCE7F7] rounded-xl px-4 py-3 shadow-xs">
-        <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#FFFFFF] border border-[#DCE7F7]">
-          <button
-            type="button"
+        <SectionTabBar ariaLabel="Assignment student status tabs">
+          <SectionTabButton
+            active={activeTab === 'submitted'}
             onClick={() => setActiveTab('submitted')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              activeTab === 'submitted'
-                ? 'bg-[#1D4ED8] text-white shadow-xs'
-                : 'text-[#476285] hover:text-[#0F274A]'
-            }`}
-          >
-            <UserCheck className="w-3.5 h-3.5" />
-            Submitted Students ({assignmentSubmissions.length})
-          </button>
-          <button
-            type="button"
+            icon={UserCheck}
+            label="Submitted Students"
+            count={assignmentSubmissions.length}
+          />
+          <SectionTabButton
+            active={activeTab === 'unsubmitted'}
             onClick={() => setActiveTab('unsubmitted')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              activeTab === 'unsubmitted'
-                ? 'bg-[#1D4ED8] text-white shadow-xs'
-                : 'text-[#476285] hover:text-[#0F274A]'
-            }`}
-          >
-            <UserX className="w-3.5 h-3.5" />
-            Unsubmitted Students ({unsubmittedStudents.length})
-          </button>
-          <button
-            type="button"
+            icon={UserX}
+            label="Unsubmitted Students"
+            count={unsubmittedStudents.length}
+          />
+          <SectionTabButton
+            active={activeTab === 'checked'}
             onClick={() => setActiveTab('checked')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              activeTab === 'checked'
-                ? 'bg-[#1D4ED8] text-white shadow-xs'
-                : 'text-[#476285] hover:text-[#0F274A]'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Checked ({checkedSubmissions.length})
-          </button>
-        </div>
+            icon={CheckCircle2}
+            label="Checked"
+            count={checkedSubmissions.length}
+          />
+        </SectionTabBar>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-64">
-            <Search className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[#1D5BF5] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search student, roll ID, or project…"
-              className={`${inputClass} pl-8 py-1.5 text-xs`}
+              className={`${inputClass} pl-9 pr-4 h-9 rounded-full border-[#3B70F6]/55 focus:border-[#1D5BF5] text-xs shadow-2xs`}
             />
           </div>
-          <button type="button" onClick={handleExportCsv} className={btnSecondaryClass}>
-            <Download className="w-3.5 h-3.5 text-[#1D4ED8]" />
+          <button type="button" onClick={handleExportCsv} className={`${btnSecondaryClass} rounded-full`}>
+            <Download className="w-3.5 h-3.5 text-[#1D5BF5]" />
             <span>Export CSV</span>
           </button>
         </div>

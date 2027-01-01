@@ -18,13 +18,20 @@ interface AdminLoginScreenProps {
 }
 
 export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: AdminLoginScreenProps) {
-  const { loginAdminWithEmailPassword, loginAdminWithGoogle, requestPasswordReset, logout, account } =
-    useCampus();
+  const {
+    loginAdminWithEmailPassword,
+    loginAdminWithGoogle,
+    resendAdminVerificationEmail,
+    requestPasswordReset,
+    logout,
+    account,
+  } = useCampus();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(accessDeniedMessage || null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
@@ -32,6 +39,7 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setNeedsVerification(false);
 
     if (!email.trim() || !password) {
       setErrorMsg('Please enter your admin email address and password.');
@@ -43,6 +51,34 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
       const res = await loginAdminWithEmailPassword(email, password);
       if (!res.ok) {
         setErrorMsg(res.error || 'Access denied.');
+        if (res.needsVerification) {
+          setNeedsVerification(true);
+        }
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    if (!email.trim() || !password) {
+      setErrorMsg('Keep your email and password entered above, then click Resend verification email.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await resendAdminVerificationEmail(email, password);
+      if (res.ok) {
+        setNeedsVerification(false);
+        setInfoMsg(
+          res.alreadyVerified
+            ? 'Your email is already verified! Click Sign In to Admin Panel again.'
+            : 'A fresh verification link was sent to your inbox. Check Spam too, open the link, then sign in.'
+        );
+      } else {
+        setErrorMsg(res.error || 'Could not resend verification email.');
       }
     } finally {
       setSubmitting(false);
@@ -52,6 +88,7 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
   const handleForgotPassword = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
+    setNeedsVerification(false);
     if (!email.trim()) {
       setErrorMsg('Enter your registered admin email above first, then click Forgot password.');
       return;
@@ -125,10 +162,22 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }: Admin
             {errorMsg && (
               <div
                 role="alert"
-                className="mb-5 flex items-start gap-2.5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs leading-relaxed text-[#991B1B]"
+                className="mb-5 space-y-2 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs leading-relaxed text-[#991B1B]"
               >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+                {needsVerification && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleResendVerification()}
+                    className="ml-6 inline-flex items-center px-3 py-1.5 rounded-md bg-white border border-[#FCA5A5] text-[11.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    Resend verification email
+                  </button>
+                )}
               </div>
             )}
 

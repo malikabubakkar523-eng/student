@@ -45,6 +45,8 @@ import {
   inputClass,
   labelClass,
   Modal,
+  SectionTabBar,
+  SectionTabButton,
   StatusBadge,
 } from '../ui/Primitives';
 
@@ -518,30 +520,39 @@ export function TeacherClasses({
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 rounded-xl bg-white border border-[#DCE7F7]">
-          {(['all', 'active', 'archived'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg capitalize transition-colors cursor-pointer ${
-                statusFilter === st ? 'bg-[#1D4ED8] text-white' : 'text-[#526F99] hover:text-[#0F274A]'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <SectionTabBar ariaLabel="Filter classes by status">
+          <SectionTabButton
+            active={statusFilter === 'all'}
+            onClick={() => setStatusFilter('all')}
+            icon={BookOpen}
+            label="All"
+            count={batches.length}
+          />
+          <SectionTabButton
+            active={statusFilter === 'active'}
+            onClick={() => setStatusFilter('active')}
+            icon={CheckCircle2}
+            label="Active"
+            count={batches.filter((b) => b.status === 'active').length}
+          />
+          <SectionTabButton
+            active={statusFilter === 'archived'}
+            onClick={() => setStatusFilter('archived')}
+            icon={Archive}
+            label="Archived"
+            count={batches.filter((b) => b.status === 'archived').length}
+          />
+        </SectionTabBar>
 
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full sm:w-56 shrink-0">
+          <Search className="w-4 h-4 text-[#1D4ED8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={classSearch}
             onChange={(e) => setClassSearch(e.target.value)}
             placeholder="Search classes…"
-            className={`${inputClass} pl-8 py-1.5 w-56 text-xs`}
+            className="w-full pl-10 pr-4 py-2 text-xs bg-[#FFFFFF] border border-[#DCE7F7] rounded-full text-[#0F274A] placeholder:text-[#7D95B5] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 shadow-xs"
           />
         </div>
       </div>
@@ -775,25 +786,29 @@ export function TeacherClasses({
           </div>
 
           {/* Workspace Sub-tabs */}
-          <div className="px-5 flex items-center gap-6 border-b border-[#E5EEFA] overflow-x-auto">
-            {([
-              { id: 'overview', label: 'Overview & Quick Actions' },
-              { id: 'students', label: `Students (${focusedStudents.length})` },
-              { id: 'sessions', label: `Sessions & Schedule (${focusedSessions.length})` },
-            ] as const).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setWorkspaceTab(t.id)}
-                className={`py-3 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  workspaceTab === t.id
-                    ? 'border-[#1D4ED8] text-[#1D4ED8] font-bold'
-                    : 'border-transparent text-[#526F99] hover:text-[#0F274A]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="px-5 pt-3 pb-1 border-b border-[#E5EEFA]">
+            <SectionTabBar ariaLabel="Class workspace sections">
+              <SectionTabButton
+                active={workspaceTab === 'overview'}
+                onClick={() => setWorkspaceTab('overview')}
+                icon={BookOpen}
+                label="Overview & Quick Actions"
+              />
+              <SectionTabButton
+                active={workspaceTab === 'students'}
+                onClick={() => setWorkspaceTab('students')}
+                icon={Users}
+                label="Students"
+                count={focusedStudents.length}
+              />
+              <SectionTabButton
+                active={workspaceTab === 'sessions'}
+                onClick={() => setWorkspaceTab('sessions')}
+                icon={CalendarClock}
+                label="Sessions & Schedule"
+                count={focusedSessions.length}
+              />
+            </SectionTabBar>
           </div>
 
           <div className="p-5">

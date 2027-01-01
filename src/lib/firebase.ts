@@ -124,6 +124,18 @@ export async function sendPasswordReset(email: string) {
   return sendPasswordResetEmail(auth, email.trim());
 }
 
+export async function resendVerificationForCredentials(email: string, password: string) {
+  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  try {
+    if (!credential.user.emailVerified) {
+      await sendEmailVerification(credential.user);
+    }
+    return { alreadyVerified: credential.user.emailVerified };
+  } finally {
+    await signOut(auth);
+  }
+}
+
 export function getAuthErrorMessage(err: unknown): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
@@ -133,11 +145,11 @@ export function getAuthErrorMessage(err: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Invalid email or password. Please verify your credentials and try again.';
+      return 'Invalid email or password. If you signed up with Google or forgot your password, use "Forgot password?" or "Sign in with Google".';
     case 'auth/invalid-email':
       return 'Please enter a valid email address.';
     case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Please sign in instead.';
+      return 'An account with this email already exists in Firebase Authentication. Have the admin sign in once or use "Forgot password?" on /admin to set their password.';
     case 'auth/weak-password':
       return 'Password must be at least 8 characters and include uppercase, lowercase, and a number.';
     case 'auth/too-many-requests':

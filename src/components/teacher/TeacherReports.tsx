@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Download, Search } from 'lucide-react';
+import { Award, Download, GraduationCap, Search } from 'lucide-react';
 import { useCampus } from '../../context/CampusContext';
 import {
   computeDashboardMetrics,
@@ -19,7 +19,7 @@ import {
   downloadCsv,
   matchesClassScope,
 } from '../../utils/academicLogic';
-import { btnEmeraldClass, inputClass, StatusBadge } from '../ui/Primitives';
+import { btnEmeraldClass, PillSelect, StatusBadge } from '../ui/Primitives';
 
 export function TeacherReports() {
   const {
@@ -194,39 +194,43 @@ export function TeacherReports() {
       </div>
 
       {/* Inline Filters Bar */}
-      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="w-3.5 h-3.5 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-[#1D4ED8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search student name or roll ID…"
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg placeholder:text-[#7D95B5] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition-colors"
+            className="w-full pl-10 pr-4 py-2 text-xs bg-[#FFFFFF] text-[#0F274A] border border-[#DCE7F7] rounded-full placeholder:text-[#7D95B5] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 focus:border-[#2563EB] transition-colors shadow-xs"
           />
         </div>
-        <select
-          aria-label="Filter analytics by class"
+        <PillSelect
+          icon={GraduationCap}
+          ariaLabel="Filter analytics by class"
           value={activeClassId}
           onChange={(e) => setActiveClassId(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] shrink-0 cursor-pointer"
+          size="sm"
+          className="min-w-[155px]"
         >
           <option value="all">All Classes</option>
           {batches.map((b) => (
             <option key={b.id} value={b.id}>{b.name}</option>
           ))}
-        </select>
-        <select
-          aria-label="Filter analytics by standing"
+        </PillSelect>
+        <PillSelect
+          icon={Award}
+          ariaLabel="Filter analytics by standing"
           value={standingFilter}
           onChange={(e) => setStandingFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] shrink-0 cursor-pointer"
+          size="sm"
+          className="min-w-[155px]"
         >
           <option value="all">All Standings</option>
           <option value="Excellent">Excellent</option>
           <option value="On Track">On Track</option>
           <option value="Needs Attention">Needs Attention</option>
           <option value="At Risk">At Risk</option>
-        </select>
+        </PillSelect>
       </div>
 
       {/* Per-Student Analytics Desktop Table */}
