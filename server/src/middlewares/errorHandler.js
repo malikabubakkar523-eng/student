@@ -12,8 +12,8 @@ export function errorHandler(err, _req, res, _next) {
       ? 'A record with this unique identifier or email already exists.'
       : err.message || 'Internal server error';
 
-  if (process.env.NODE_ENV !== 'production' && statusCode >= 500) {
-    console.error('[server-error]', err);
+  if (statusCode >= 500) {
+    console.error('[server-error]', err?.message || err);
   }
 
   res.status(statusCode).json({

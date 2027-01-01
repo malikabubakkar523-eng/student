@@ -20,7 +20,10 @@ export async function connectDB() {
   }
 
   mongoose.set('strictQuery', true);
-  pendingConnection = mongoose.connect(uri);
+  pendingConnection = mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 5000,
+    connectTimeoutMS: 5000,
+  });
   try {
     await pendingConnection;
     console.log(`[db] Connected to MongoDB: ${mongoose.connection.name}`);
