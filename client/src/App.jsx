@@ -494,7 +494,8 @@ function CampusAppInner() {
     />}
             {safeTeacherPage === "reports" && <TeacherReports />}
             {safeTeacherPage === "staff" && <TeacherStaff />}
-            {safeTeacherPage === "sessions" && <TeacherSessions />}`n            {safeTeacherPage === "settings" && <TeacherSettings />}
+            {safeTeacherPage === "sessions" && <TeacherSessions />}
+            {safeTeacherPage === "settings" && <TeacherSettings />}
           </Suspense>
         </PortalShell>
 
