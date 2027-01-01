@@ -24,7 +24,7 @@ import { STUDENT_AVATAR_F1, STUDENT_AVATAR_M1, STUDENT_AVATAR_M2 } from "../../d
 const PRESET_AVATARS = [STUDENT_AVATAR_M1, STUDENT_AVATAR_F1, STUDENT_AVATAR_M2];
 const SMIT_COURSES = [
   "Web & Mobile App Development",
-  "Modern Web & App Development (Batch 5)",
+  "Web & Mobile App Development",
   "Generative AI & Chatbot Development",
   "Flutter Mobile App Development",
   "Python & Data Science",
@@ -112,7 +112,7 @@ function StudentOnboarding() {
         course: resolvedCourse,
         address: address.trim(),
         batchId,
-        batchName: selectedBatch?.name || "Batch 5",
+        batchName: selectedBatch?.name || "All Batches",
         batchNumber: batchNumber.trim() || "5",
         gender: gender.trim(),
         city: city.trim(),
@@ -144,7 +144,7 @@ function StudentOnboarding() {
           <div className="flex items-center justify-between gap-4">
             <BrandMark inverted />
             <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#BFDBFE]">
-              Batch 5 · Intake
+              Cohort Intake
             </span>
           </div>
 
@@ -159,7 +159,7 @@ function StudentOnboarding() {
               </span>
             </h1>
             <p className="mt-3 text-[13.5px] leading-relaxed text-white/80 max-w-md">
-              Complete this one-time registration with your name, father name, SMIT roll number, WhatsApp, course, and profile photo to activate your Batch 5 Student Portal.
+              Complete this one-time registration with your name, father name, SMIT roll number, WhatsApp, course, and profile photo to activate your SMIT Edu Student Portal.
             </p>
           </div>
 
@@ -208,7 +208,7 @@ function StudentOnboarding() {
                 Live Student ID Preview
               </span>
               <span className="font-mono text-[10px] text-[#DBEAFE]">
-                {selectedBatch?.name || "Batch 5"}
+                {selectedBatch?.name || "All Batches"}
               </span>
             </div>
 
@@ -249,7 +249,7 @@ function StudentOnboarding() {
         </div>
 
         <div className="mt-8 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/70">
-          <span>Batch 5 · Sir Tatheer &amp; Sir Shaheer Hussain</span>
+          <span>SMIT Edu · Multi-Cohort Academic Portal</span>
           <span>SMIT Edu</span>
         </div>
       </aside>
@@ -291,7 +291,7 @@ function StudentOnboarding() {
                       Student Information Form
                     </h2>
                     <p className="mt-0.5 text-xs sm:text-[13px] text-[#526F99]">
-                      Enter your official SMIT enrollment details and upload your photo. Visible to Batch 5 faculty only.
+                      Enter your official SMIT enrollment details and upload your photo. Visible to All Cohorts faculty only.
                     </p>
                   </div>
                   <div className="text-right tabular-nums shrink-0">

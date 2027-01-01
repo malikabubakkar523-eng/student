@@ -197,7 +197,7 @@ function useCampusAuth(params) {
         whatsapp: payload.whatsapp.trim(),
         course: "Web & Mobile App Development",
         batchId: "batch_wma_12",
-        batchName: payload.batchName || activeClassName || "Batch 5",
+        batchName: payload.batchName || activeClassName || "All Batches",
         batchNumber: "5",
         session: payload.session.trim(),
         avatarUrl: payload.avatarUrl || "",

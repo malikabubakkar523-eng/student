@@ -5,6 +5,7 @@ import { Student } from '../../models/Student.model.js';
 import { User } from '../../models/User.model.js';
 import { isBootstrappedAdminEmail, signAuthToken } from '../../middlewares/auth.middleware.js';
 import { AppError } from '../../utils/AppError.js';
+import { resolveRequestPortalOrigin } from '../../utils/requestOrigin.js';
 import { sendSuccess } from '../../utils/responseHandler.js';
 import {
   isSmtpConfigured,
@@ -124,7 +125,7 @@ export async function adminResetPassword(req, res, next) {
     user.updatedAt = new Date().toISOString();
     await user.save();
 
-    const origin = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',')[0].trim();
+    const origin = resolveRequestPortalOrigin(req);
     const loginUrl = `${origin}${user.role === 'teacher' ? '/admin' : '/signin'}`;
     const mailResult = await sendCredentialsEmail({
       to: email,
@@ -159,10 +160,13 @@ export async function forgotPassword(req, res, next) {
       user.resetCodeHash = await bcrypt.hash(code, 8);
       user.resetCodeExpiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
       await user.save();
+      const origin = resolveRequestPortalOrigin(req);
+      const portalUrl = `${origin}/reset-password?email=${encodeURIComponent(email)}&code=${encodeURIComponent(code)}`;
       await sendPasswordResetOtpEmail({
         to: email,
         fullName: user.displayName,
         code,
+        portalUrl,
       });
     }
 
@@ -239,7 +243,7 @@ export async function provisionUser(req, res, next) {
       });
     }
 
-    const origin = (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',')[0].trim();
+    const origin = resolveRequestPortalOrigin(req);
     const loginUrl = `${origin}${role === 'teacher' ? '/admin' : '/signin'}`;
     const mailResult = await sendCredentialsEmail({
       to: email,

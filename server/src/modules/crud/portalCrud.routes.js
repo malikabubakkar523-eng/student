@@ -12,7 +12,9 @@ import { Settings } from '../../models/Settings.model.js';
 import { StaffAdmin } from '../../models/StaffAdmin.model.js';
 import { Student } from '../../models/Student.model.js';
 import { Submission } from '../../models/Submission.model.js';
+import { User } from '../../models/User.model.js';
 import { AppError } from '../../utils/AppError.js';
+import { resolveRequestPortalOrigin } from '../../utils/requestOrigin.js';
 import { sendSuccess } from '../../utils/responseHandler.js';
 import { createCrudHandlers, makeId } from './crudFactory.js';
 import {
@@ -22,16 +24,7 @@ import {
   sendSubmissionGradedEmail,
 } from '../../services/mail.service.js';
 
-function getPortalOrigin() {
-  const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (process.env.NODE_ENV === 'production') {
-    return origins.find((o) => o.startsWith('https://')) || origins[0];
-  }
-  return origins[0];
-}
+// Uses resolveRequestPortalOrigin(req) so email links match the caller's domain or localhost
 
 async function getBatchStudentEmails(batchName) {
   const settings = await Settings.findOne({ key: 'global' });
@@ -98,7 +91,42 @@ function mountTeacherResource(path, Model, prefix, opts = {}) {
 mountTeacherResource('/batches', Batch, 'batch');
 mountTeacherResource('/forms', Form, 'frm');
 mountTeacherResource('/sessions', Session, 'ses');
-mountTeacherResource('/staff-admins', StaffAdmin, 'staff', { teacherOnlyRead: true });
+
+// Staff Admins: full CRUD with User display/cleanup sync
+const staffCrud = createCrudHandlers(StaffAdmin, 'staff');
+router.get('/staff-admins', requireAuth, requireTeacher, staffCrud.list);
+router.post('/staff-admins', requireAuth, requireTeacher, staffCrud.upsert);
+router.put('/staff-admins/:id', requireAuth, requireTeacher, async (req, res, next) => {
+  try {
+    const id = req.params.id;
+    const saved = await StaffAdmin.findOneAndUpdate(
+      { id },
+      { ...req.body, id },
+      { new: true, upsert: true, runValidators: true }
+    );
+    if (saved?.email && saved?.fullName) {
+      await User.findOneAndUpdate(
+        { email: saved.email },
+        { $set: { displayName: saved.fullName, updatedAt: new Date().toISOString() } }
+      );
+    }
+    return sendSuccess(res, saved.toJSON());
+  } catch (err) {
+    return next(err);
+  }
+});
+router.delete('/staff-admins/:id', requireAuth, requireTeacher, async (req, res, next) => {
+  try {
+    const deleted = await StaffAdmin.findOneAndDelete({ id: req.params.id });
+    if (!deleted) return next(new AppError('Staff record not found.', 404));
+    if (!deleted.isOwner) {
+      await User.findOneAndDelete({ email: deleted.email, role: 'teacher' });
+    }
+    return sendSuccess(res, { id: req.params.id, deleted: true });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Announcements: email active batch students when transitioning to published
 const announcementCrud = createCrudHandlers(Announcement, 'ann');
@@ -120,7 +148,7 @@ const upsertAnnouncementWithMail = async (req, res, next) => {
             title: saved.title,
             body: saved.body,
             batchName: saved.batchName,
-            portalUrl: `${getPortalOrigin()}/signin`,
+            portalUrl: `${resolveRequestPortalOrigin(req)}/signin`,
           })
         )
         .catch(() => {});
@@ -162,7 +190,7 @@ const upsertAssignmentWithMail = async (req, res, next) => {
             title: saved.title,
             batchName: saved.batchName,
             deadlineAt: saved.deadlineAt,
-            portalUrl: `${getPortalOrigin()}/signin`,
+            portalUrl: `${resolveRequestPortalOrigin(req)}/signin`,
           })
         )
         .catch(() => {});
@@ -203,7 +231,16 @@ router.get('/students', requireAuth, async (req, res, next) => {
   }
 });
 router.post('/students', requireAuth, requireTeacher, studentCrud.upsert);
-router.delete('/students/:id', requireAuth, requireTeacher, studentCrud.remove);
+router.delete('/students/:id', requireAuth, requireTeacher, async (req, res, next) => {
+  try {
+    const deleted = await Student.findOneAndDelete({ id: req.params.id });
+    if (!deleted) return next(new AppError('Student not found.', 404));
+    await User.findOneAndDelete({ email: deleted.email, role: 'student' });
+    return sendSuccess(res, { id: req.params.id, deleted: true });
+  } catch (err) {
+    return next(err);
+  }
+});
 router.put('/students/:id', requireAuth, async (req, res, next) => {
   try {
     const existing = await Student.findOne({ id: req.params.id });
@@ -240,9 +277,9 @@ router.get('/submissions', requireAuth, async (req, res, next) => {
     return next(err);
   }
 });
-router.put('/submissions/:id', requireAuth, async (req, res, next) => {
+const upsertSubmission = async (req, res, next) => {
   try {
-    const id = req.params.id || makeId('sub');
+    const id = req.params.id || req.body?.id || makeId('sub');
     const existing = await Submission.findOne({ id });
 
     if (req.user.role !== 'teacher') {
@@ -290,7 +327,7 @@ router.put('/submissions/:id', requireAuth, async (req, res, next) => {
             evaluationStatus: saved.evaluationStatus,
             marks: saved.marks,
             feedback: saved.feedback,
-            portalUrl: `${getPortalOrigin()}/signin`,
+            portalUrl: `${resolveRequestPortalOrigin(req)}/signin`,
           });
         })
         .catch(() => {});
@@ -299,7 +336,9 @@ router.put('/submissions/:id', requireAuth, async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
-});
+};
+router.post('/submissions', requireAuth, upsertSubmission);
+router.put('/submissions/:id', requireAuth, upsertSubmission);
 router.delete('/submissions/:id', requireAuth, requireTeacher, async (req, res, next) => {
   try {
     await Submission.findOneAndDelete({ id: req.params.id });
@@ -330,9 +369,9 @@ router.get('/notifications', requireAuth, async (req, res, next) => {
     return next(err);
   }
 });
-router.put('/notifications/:id', requireAuth, async (req, res, next) => {
+const upsertNotification = async (req, res, next) => {
   try {
-    const id = req.params.id || makeId('ntf');
+    const id = req.params.id || req.body?.id || makeId('ntf');
     const existing = await Notification.findOne({ id });
     if (req.user.role !== 'teacher' && existing) {
       const updated = await Notification.findOneAndUpdate(
@@ -351,7 +390,9 @@ router.put('/notifications/:id', requireAuth, async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
-});
+};
+router.post('/notifications', requireAuth, upsertNotification);
+router.put('/notifications/:id', requireAuth, upsertNotification);
 router.delete('/notifications/:id', requireAuth, requireTeacher, async (req, res, next) => {
   try {
     await Notification.findOneAndDelete({ id: req.params.id });

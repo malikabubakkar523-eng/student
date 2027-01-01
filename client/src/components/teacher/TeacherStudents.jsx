@@ -867,7 +867,7 @@ function TeacherStudents({
     type="text"
     value={batchName}
     onChange={(e) => setBatchName(e.target.value)}
-    placeholder="e.g., Batch 5"
+    placeholder="e.g., WMA Batch A"
     className={inputClass}
   />
             </div>

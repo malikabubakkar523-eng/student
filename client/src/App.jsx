@@ -11,6 +11,9 @@ const SignInScreen = lazy(
 const AdminLoginScreen = lazy(
   () => import("./components/auth/AdminLoginScreen").then((m) => ({ default: m.AdminLoginScreen }))
 );
+const ResetPasswordPage = lazy(
+  () => import("./components/auth/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage }))
+);
 const PortalShell = lazy(
   () => import("./components/layout/PortalShell").then((m) => ({ default: m.PortalShell }))
 );
@@ -350,6 +353,12 @@ function CampusAppInner() {
     return <Suspense fallback={<ShellFallback />}>
         <ShareableFormView formId={activeShareFormId} onExit={exitShareForm} />
         <CampusOverlayHost onOpenNotification={handleOpenNotification} showPushAlerts={false} showConfirm />
+      </Suspense>;
+  }
+  if (route === "reset-password") {
+    return <Suspense fallback={<ShellFallback />}>
+        <ResetPasswordPage onBackToSignIn={() => navigateRoute("signin")} />
+        <CampusOverlayHost onOpenNotification={handleOpenNotification} showPushAlerts={false} showConfirm={false} />
       </Suspense>;
   }
   if (route === "admin" && (mode === "signed_out" || !account || account.role !== "teacher")) {

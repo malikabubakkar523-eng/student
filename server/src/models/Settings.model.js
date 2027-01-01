@@ -3,8 +3,8 @@ import mongoose from 'mongoose';
 const settingsSchema = new mongoose.Schema(
   {
     key: { type: String, required: true, unique: true, default: 'global' },
-    campusName: { type: String, default: 'SMIT Edu — Batch 5 Portal' },
-    academicTerm: { type: String, default: 'Batch 5 · Sir Tatheer (2026–2027)' },
+    campusName: { type: String, default: 'SMIT Edu — Campus Portal' },
+    academicTerm: { type: String, default: '2026–2027 Academic Term' },
     timezone: { type: String, default: 'Asia/Karachi' },
     defaultLatePolicy: { type: String, enum: ['allow_late', 'reject_late'], default: 'allow_late' },
     defaultMaxFileMb: { type: Number, default: 25 },

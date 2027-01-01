@@ -73,19 +73,19 @@ const EXTRA_FEATURES = [
 ];
 const FACULTY_MEMBERS = [
   {
-    name: "Sir Tatheer",
-    role: "Class Instructor \xB7 Batch 5",
+    name: "Instructor",
+    role: "Lead Faculty & Instructors",
     department: "Web & Mobile App Development",
     image: TEACHER_AVATAR_IMAGE,
-    bio: "Winner of Educationist of the Year (Connected Pakistan Awards 2026). Leads full-stack architecture instruction, weekly code reviews, rubric evaluations, and capstone grading for Batch 5.",
+    bio: "Winner of Educationist of the Year (Connected Pakistan Awards 2026). Leads full-stack architecture instruction, weekly code reviews, rubric evaluations, and capstone grading for All Cohorts.",
     focus: "Educationist of the Year 2026 \xB7 Full-Stack \xB7 Grading"
   },
   {
     name: "Sir Shaheer Hussain",
-    role: "Management Class Lead \xB7 Batch 5",
+    role: "Academic Operations & Cohort Lead",
     department: "Academic Operations & Student Success",
     image: SHAHEER_AVATAR_IMAGE,
-    bio: "Oversees Batch 5 class management, student onboarding, attendance tracking, cohort surveys, and academic coordination.",
+    bio: "Oversees multi-batch class management, student onboarding, attendance tracking, cohort surveys, and academic coordination.",
     focus: "Class Management \xB7 Forms \xB7 Student Support"
   }
 ];
@@ -93,7 +93,7 @@ const WORKFLOW_STEPS = [
   {
     num: "01",
     title: "Receive Brief & Push Alert",
-    description: "Get an instant header notification when Sir Tatheer publishes a Batch 5 assignment or class form."
+    description: "Get an instant header notification when your instructor publishes an assignment or class form."
   },
   {
     num: "02",
@@ -113,21 +113,21 @@ const WORKFLOW_STEPS = [
 ];
 const STUDENT_VOICES = [
   {
-    quote: "Having one clean Batch 5 portal keeps every project brief, deadline reminder, and evaluation note from Sir Tatheer organized in one place.",
+    quote: "Having one clean All Cohorts portal keeps every project brief, deadline reminder, and evaluation note from your instructor organized in one place.",
     name: "Muhammad Bilal Ahmed",
-    role: "Batch 5 \xB7 Web & Mobile App Development",
+    role: "Web & Mobile App Development",
     avatar: STUDENT_AVATAR_M1
   },
   {
     quote: "Whenever an assignment is posted or graded, clicking the notification bell takes me straight to that task without hunting through menus.",
     name: "Ayesha Siddiqui",
-    role: "Batch 5 \xB7 Web & Mobile App Development",
+    role: "Web & Mobile App Development",
     avatar: STUDENT_AVATAR_F1
   },
   {
     quote: "The mobile bottom bar and class forms load fast on phone and desktop, making project submissions predictable every single week.",
     name: "Usman Farooq",
-    role: "Batch 5 \xB7 Web & Mobile App Development",
+    role: "Web & Mobile App Development",
     avatar: STUDENT_AVATAR_M2
   }
 ];
@@ -154,8 +154,8 @@ function LandingWebsite({
   const [scrolledHeader, setScrolledHeader] = useState(false);
   const [activeModuleIndex, setActiveModuleIndex] = useState(0);
   const activeBatch = batches[0];
-  const batchName = activeBatch?.name || "Batch 5";
-  const instructorName = activeBatch?.instructorName || "Sir Tatheer";
+  const batchName = activeBatch?.name || "All Batches";
+  const instructorName = activeBatch?.instructorName || "Instructor";
   const courseName = activeBatch?.course || "Web & Mobile App Development";
   const metrics = useMemo(
     () => computeDashboardMetrics(students, assignments, submissions, forms, formResponses, sessions, "all"),
@@ -184,7 +184,7 @@ function LandingWebsite({
         key: "dashboard",
         title: "Dashboard & Push Notifications",
         subtitle: "Class overview with instant header bell alerts",
-        description: "Start every day with your Batch 5 progress ring, upcoming deadlines, open forms, and real-time push alerts in the header bell\u2014click any alert to jump straight to work.",
+        description: "Start every day with your All Cohorts progress ring, upcoming deadlines, open forms, and real-time push alerts in the header bell\u2014click any alert to jump straight to work.",
         points: [
           "Live KPI overview of pending, submitted, and graded work",
           "Header bell notifications with real-time push banners",
@@ -199,7 +199,7 @@ function LandingWebsite({
         key: "assignments",
         title: "Assignments & Project Submissions",
         subtitle: "Structured briefs, GitHub URLs & version tracking",
-        description: "Read weekly project briefs published by Sir Tatheer, track closing dates clearly, and submit your project title, summary, GitHub repository link, and live website URL.",
+        description: "Read weekly project briefs published by your class instructor, track closing dates clearly, and submit your project title, summary, GitHub repository link, and live website URL.",
         points: [
           "Clear Start, Last Date & Presentation milestone dates",
           "4-field submission workflow with GitHub & Live Website URL",
@@ -214,7 +214,7 @@ function LandingWebsite({
         key: "forms",
         title: "Campus Forms & Surveys",
         subtitle: "Project proposals, feedback & intake sheets",
-        description: "Fill Batch 5 surveys, project proposal registrations, and check-in forms inside your Student Portal or from any shareable direct form link.",
+        description: "Fill All Cohorts surveys, project proposal registrations, and check-in forms inside your Student Portal or from any shareable direct form link.",
         points: [
           "Crisp Google-Form-style questions with instant validation",
           "Multiple choice, rating scales, dropdowns & file links",
@@ -228,12 +228,12 @@ function LandingWebsite({
         num: "04",
         key: "results",
         title: "Results, Grades & Feedback",
-        subtitle: "Transparent marks & coaching from Sir Tatheer",
+        subtitle: "Transparent marks & coaching from your instructors",
         description: "Review every evaluated project with your exact marks, approval status, average score percentage, and written engineering feedback from your instructor.",
         points: [
           "Live score summaries, graded count & average percentage",
           "Clear Approved, Reviewed, or Revision Required badges",
-          "Complete evaluation history preserved across Batch 5"
+          "Complete evaluation history preserved across All Cohorts"
         ],
         metricLabel: "Evaluated Work",
         metricValue: String(gradedCount),
@@ -242,9 +242,9 @@ function LandingWebsite({
       {
         num: "05",
         key: "profile",
-        title: "Verified Student Profile & Batch 5 ID",
+        title: "Verified Student Profile & All Cohorts ID",
         subtitle: "Official class registration and contact record",
-        description: "Maintain your verified Batch 5 profile including SMIT Roll Number, father name, WhatsApp contact, profile photo, and completion progress.",
+        description: "Maintain your verified All Cohorts profile including SMIT Roll Number, father name, WhatsApp contact, profile photo, and completion progress.",
         points: [
           "Guided onboarding verification on first student sign-in",
           "Protected student ID, batch assignment & email identity",
@@ -508,7 +508,7 @@ function LandingWebsite({
   >
               Build Real Software Inside the{" "}
               <span className="font-serif-editorial italic font-normal text-[#DBEAFE]">
-                Batch 5 Academic Portal.
+                All Cohorts Academic Portal.
               </span>
             </h1>
 
@@ -567,7 +567,7 @@ function LandingWebsite({
       {
     /* Live Telemetry Strip — White & Royal Blue */
   }
-      <section aria-label="Live Batch 5 portal numbers" className="relative z-20 max-w-7xl mx-auto px-5 sm:px-8 -mt-14 sm:-mt-16">
+      <section aria-label="Live All Cohorts portal numbers" className="relative z-20 max-w-7xl mx-auto px-5 sm:px-8 -mt-14 sm:-mt-16">
         <div className="bg-white rounded-2xl border border-[#DCE7F7] shadow-[0_16px_44px_rgba(29,78,216,0.10)] overflow-hidden">
           <div className="px-6 sm:px-8 py-3 bg-[#EFF6FF] border-b border-[#DCE7F7] flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono text-[#476285]">
             <span className="uppercase tracking-[0.12em] text-[#1D4ED8] font-semibold">
@@ -599,7 +599,7 @@ function LandingWebsite({
       </section>
 
       {
-    /* About Batch 5 & Sir Tatheer — Educationist of the Year 2026 */
+    /* About All Cohorts & your instructor — Educationist of the Year 2026 */
   }
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
         <div className="gsap-reveal grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -643,7 +643,7 @@ function LandingWebsite({
               </span>
             </h2>
             <p className="mt-5 font-serif-editorial text-[19px] sm:text-[21px] leading-[1.58] text-[#1E3A6B]">
-              “This portal was built specifically for our Batch 5 students so nobody misses an assignment brief, deadline alert, class form, or evaluation grade—and every learner tracks real progress clearly.”
+              “This portal was built specifically for our All Cohorts students so nobody misses an assignment brief, deadline alert, class form, or evaluation grade—and every learner tracks real progress clearly.”
             </p>
             <p className="mt-4 text-[14.5px] leading-[1.7] text-[#476285] max-w-2xl">
               Every project upload, rubric score, announcement, and survey inside {batchName} stays secured under {instructorName}’s schedule so students spend their energy engineering real software.
@@ -844,7 +844,7 @@ function LandingWebsite({
                 </h2>
               </div>
               <p className="text-[14.5px] leading-relaxed text-white/80 max-w-md">
-                Every live panel below reads directly from Batch 5 assignments, student submissions, class forms, and demo showcases.
+                Every live panel below reads directly from All Cohorts assignments, student submissions, class forms, and demo showcases.
               </p>
             </div>
 
@@ -859,7 +859,7 @@ function LandingWebsite({
                       01 · ASSIGNMENTS &amp; SUBMISSIONS
                     </span>
                     <h3 className="mt-1 font-display text-[21px] font-bold tracking-tight">
-                      Active Batch 5 Coursework
+                      Active All Cohorts Coursework
                     </h3>
                   </div>
                   <span className="font-mono text-[12px] text-[#526F99] shrink-0 tabular-nums">
@@ -1021,7 +1021,7 @@ function LandingWebsite({
                 <div className="md:col-span-6 relative min-h-[220px] bg-[#0F274A]">
                   <img
     src={PRESENTATION_HALL_IMAGE}
-    alt="SMIT Edu bright blue and white auditorium for Batch 5 capstone project demos"
+    alt="SMIT Edu bright blue and white auditorium for All Cohorts capstone project demos"
     loading="lazy"
     decoding="async"
     referrerPolicy="no-referrer"
@@ -1197,7 +1197,7 @@ function LandingWebsite({
               <div className="aspect-[4/3] w-full overflow-hidden">
                 <img
     src={STUDENT_LAB_IMAGE}
-    alt="Batch 5 students coding together inside the bright blue and white SMIT computer lab"
+    alt="All Cohorts students coding together inside the bright blue and white SMIT computer lab"
     loading="lazy"
     decoding="async"
     referrerPolicy="no-referrer"
@@ -1213,7 +1213,7 @@ function LandingWebsite({
               <div className="aspect-[4/3] w-full overflow-hidden">
                 <img
     src={PRESENTATION_HALL_IMAGE}
-    alt="SMIT Edu auditorium prepared for Batch 5 capstone demos in white and blue"
+    alt="SMIT Edu auditorium prepared for All Cohorts capstone demos in white and blue"
     loading="lazy"
     decoding="async"
     referrerPolicy="no-referrer"
@@ -1251,7 +1251,7 @@ function LandingWebsite({
           <div className="gsap-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-10 border-b border-[#DCE7F7]">
             <div>
               <p className="font-mono text-[11.5px] uppercase tracking-[0.14em] text-[#1D4ED8] font-semibold">
-                Batch 5 Leadership &amp; Faculty
+                All Cohorts Leadership &amp; Faculty
               </p>
               <h2
     className="mt-2.5 font-display font-bold tracking-[-0.025em] leading-[1.12] text-[#0F274A] text-balance"
@@ -1259,7 +1259,7 @@ function LandingWebsite({
   >
                 Meet the educators guiding{" "}
                 <span className="font-serif-editorial italic font-normal text-[#1D4ED8]">
-                  Batch 5.
+                  All Cohorts.
                 </span>
               </h2>
             </div>

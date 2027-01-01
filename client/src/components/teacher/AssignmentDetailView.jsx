@@ -179,7 +179,7 @@ function AssignmentDetailView({
         evaluationStatus: nextStatus,
         marks: Math.min(max, Math.max(0, Number(evalMarks) || 0)),
         feedback: evalFeedback.trim(),
-        evaluatedBy: account?.displayName || "Sir Tatheer"
+        evaluatedBy: account?.displayName || "Instructor"
       });
       setSelectedSub(null);
     } finally {

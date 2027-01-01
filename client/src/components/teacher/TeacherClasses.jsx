@@ -256,7 +256,7 @@ function TeacherClasses({
         name: clsName.trim().slice(0, 98),
         code: clsCode.trim().toUpperCase().slice(0, 28),
         course: clsCourse.trim().slice(0, 118),
-        instructorName: clsInstructor.trim().slice(0, 98) || account?.displayName || "Sir Tatheer",
+        instructorName: clsInstructor.trim().slice(0, 98) || account?.displayName || "Instructor",
         term: clsTerm.trim().slice(0, 58),
         ...clsSession.trim() ? { session: clsSession.trim().slice(0, 78) } : {},
         ...clsSchedule.trim() ? { schedule: clsSchedule.trim().slice(0, 118) } : {},
@@ -565,7 +565,7 @@ function TeacherClasses({
                           <span className="truncate">{cls.room}</span>
                         </div>}
                       <div className="text-[11px] text-[#526F99] truncate">
-                        Instructor: <strong className="text-[#0F274A]">{cls.instructorName || "Sir Tatheer"}</strong>
+                        Instructor: <strong className="text-[#0F274A]">{cls.instructorName || "Instructor"}</strong>
                         {cls.term ? ` \xB7 ${cls.term}` : ""}
                       </div>
                     </div>
@@ -1069,7 +1069,7 @@ function TeacherClasses({
     id="cls-instructor"
     value={clsInstructor}
     onChange={(e) => setClsInstructor(e.target.value)}
-    placeholder="e.g., Sir Tatheer"
+    placeholder="e.g., Instructor Name"
     className={inputClass}
   />
             </div>

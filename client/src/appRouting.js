@@ -69,6 +69,9 @@ export function readInitialTeacherPage() {
 export function resolveRouteFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(window.location.search);
+  if (path === "/reset-password" || params.get("view") === "reset-password") {
+    return "reset-password";
+  }
   if (path === "/admin" || params.get("view") === "admin") {
     return "admin";
   }

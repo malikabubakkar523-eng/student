@@ -189,7 +189,7 @@ function TeacherDashboard({ onNavigate }) {
   };
   const activeLearnersCount = scopedStudents.filter((s) => s.status === "active").length;
   const activeLearnerPct = scopedStudents.length > 0 ? Math.round(activeLearnersCount / scopedStudents.length * 100) : 0;
-  const firstName = account?.displayName || "Sir Tatheer";
+  const firstName = account?.displayName || "Instructor";
   const currentBatchLabel = activeClass?.name || "All Classes";
   return <div className="space-y-3.5">
       {

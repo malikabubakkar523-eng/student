@@ -204,7 +204,7 @@ function CampusProvider({ children }) {
     account: effectiveAccount,
     students,
     staffAdmins,
-    activeClassName: activeClass?.name || "Batch 5"
+    activeClassName: activeClass?.name || "All Batches"
   });
   const actions = useCampusActions({
     mode,

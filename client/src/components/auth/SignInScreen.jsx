@@ -60,12 +60,12 @@ export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }) {
             </div>
             <span className="font-display text-lg font-bold tracking-tight text-white">SMIT Edu</span>
           </div>
-          <span className="hidden sm:inline text-xs font-medium text-white/85">Batch 5 · Sir Tatheer</span>
+          <span className="hidden sm:inline text-xs font-medium text-white/85">SMIT Edu · Campus Portal</span>
         </div>
 
         <div className="relative z-10 p-6 sm:p-10 lg:p-14 max-w-xl">
           <h1 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-bold leading-[1.12] tracking-tight text-white text-balance">
-            Batch 5 Student Portal &amp;{" "}
+            SMIT Edu Student Portal &amp;{" "}
             <span className="font-serif-editorial italic font-normal text-[#BFDBFE]">Academic Hub.</span>
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-white/88 max-w-md">
@@ -215,12 +215,12 @@ export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }) {
           )}
 
           <p className="mt-5 text-[11.5px] text-[#526F99] leading-relaxed bg-[#FFFFFF] border border-[#DCE7F7] rounded-lg p-3">
-            Student accounts are managed by your class administrator. Forgot your password or need access? Ask Sir Tatheer or your Batch 5 Admin to register or reset your account.
+            Student accounts are managed by your class administrator. Forgot your password or need access? Ask your class instructor or campus admin to register or reset your account.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B82A3]">
-          <span>© 2026 SMIT Edu · Batch 5</span>
+          <span>© 2026 SMIT Edu · All Cohorts</span>
           {onOpenAdminLogin ? (
             <button
               type="button"

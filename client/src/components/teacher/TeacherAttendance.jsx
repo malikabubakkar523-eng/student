@@ -83,7 +83,7 @@ export function TeacherAttendance() {
         studentName: s.fullName,
         studentEmail: s.email,
         batchId: s.batchId || "",
-        batchName: s.batchName || "Batch 5",
+        batchName: s.batchName || "All Batches",
         attendanceDate: date,
         status: drafts[s.id]?.status || "present",
         remarks: drafts[s.id]?.remarks || "",

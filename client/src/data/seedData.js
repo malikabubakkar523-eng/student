@@ -11,8 +11,8 @@ const STUDENT_AVATAR_M1 = "/src/assets/images/avatar_student_male_1_179847260494
 const STUDENT_AVATAR_F1 = "/src/assets/images/avatar_student_female_1_1798472604455.webp";
 const STUDENT_AVATAR_M2 = "/src/assets/images/avatar_student_male_2_1798472604899.webp";
 const DEFAULT_SETTINGS = {
-  campusName: "SMIT Edu \u2014 Batch 5 Portal",
-  academicTerm: "Batch 5 \xB7 Sir Tatheer (2026\u20132027)",
+  campusName: "SMIT Edu \u2014 All Cohorts Portal",
+  academicTerm: "All Cohorts \xB7 your instructor (2026\u20132027)",
   timezone: "Asia/Karachi",
   defaultLatePolicy: "allow_late",
   defaultMaxFileMb: 25
@@ -20,10 +20,10 @@ const DEFAULT_SETTINGS = {
 const INITIAL_BATCHES = [
   {
     id: "batch_wma_12",
-    name: "Batch 5",
+    name: "All Batches",
     code: "SMIT-B5",
     course: "Web & Mobile App Development",
-    instructorName: "Sir Tatheer",
+    instructorName: "Instructor",
     term: "2026\u20132027",
     status: "active"
   }
@@ -38,7 +38,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 300 4182290",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Male",
     city: "Karachi",
@@ -57,7 +57,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 321 7741092",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Female",
     city: "Karachi",
@@ -76,7 +76,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 333 9821104",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Male",
     city: "Lahore",
@@ -95,7 +95,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 345 6128831",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Female",
     city: "Islamabad",
@@ -114,7 +114,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 312 5094418",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Male",
     city: "Karachi",
@@ -133,7 +133,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 301 8842209",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Female",
     city: "Hyderabad",
@@ -151,7 +151,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 322 4401928",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Male",
     city: "Faisalabad",
@@ -170,7 +170,7 @@ const INITIAL_STUDENTS = [
     whatsapp: "+92 331 9920144",
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     batchNumber: "5",
     gender: "Female",
     city: "Multan",
@@ -195,7 +195,7 @@ const INITIAL_ASSIGNMENTS = [
     ],
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     targetStudentIds: [],
     projectType: "Full-Stack Web App",
     startAt: "2026-12-10T09:00:00.000Z",
@@ -239,7 +239,7 @@ const INITIAL_ASSIGNMENTS = [
     ],
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     targetStudentIds: [],
     projectType: "AI Application",
     startAt: "2026-12-12T09:00:00.000Z",
@@ -274,7 +274,7 @@ const INITIAL_ASSIGNMENTS = [
     ],
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     targetStudentIds: [],
     projectType: "Design System",
     startAt: "2026-12-01T09:00:00.000Z",
@@ -309,7 +309,7 @@ const INITIAL_ASSIGNMENTS = [
     ],
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     targetStudentIds: [],
     projectType: "Backend API",
     startAt: "2026-10-05T09:00:00.000Z",
@@ -340,7 +340,7 @@ const INITIAL_ASSIGNMENTS = [
     requirements: ["Mobile-first grid", "Optimized images", "Accessible contact form"],
     course: "Web & Mobile App Development",
     batchId: "batch_wma_12",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     targetStudentIds: [],
     projectType: "Frontend Web",
     startAt: "2026-08-28T09:00:00.000Z",
@@ -406,7 +406,7 @@ const INITIAL_SUBMISSIONS = [
     rubricScores: { r1: 28, r2: 28, r3: 24, r4: 14 },
     feedback: "Exceptional polish and clear architecture. Ready for the final campus demo session.",
     evaluatedAt: "2026-12-27T10:15:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   },
   {
     id: "sub_2",
@@ -455,7 +455,7 @@ const INITIAL_SUBMISSIONS = [
     marks: 72,
     feedback: "Strong backend structure. Please add inline validation messages on the assignment wizard and resubmit.",
     evaluatedAt: "2026-12-27T09:00:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   },
   {
     id: "sub_4",
@@ -474,7 +474,7 @@ const INITIAL_SUBMISSIONS = [
     marks: 74,
     feedback: "Very reliable refusal handling for out-of-scope prompts. Consider highlighting exact page numbers.",
     evaluatedAt: "2026-12-26T15:00:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   },
   {
     id: "sub_5",
@@ -494,7 +494,7 @@ const INITIAL_SUBMISSIONS = [
     marks: 51,
     feedback: "Strong typographic discipline and contrast checks. Minor penalty applied for late submission.",
     evaluatedAt: "2026-12-24T16:10:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   },
   {
     id: "sub_6",
@@ -513,7 +513,7 @@ const INITIAL_SUBMISSIONS = [
     marks: 91,
     feedback: "Thorough test suite and clean error handling.",
     evaluatedAt: "2026-10-26T11:00:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   },
   {
     id: "sub_7",
@@ -532,7 +532,7 @@ const INITIAL_SUBMISSIONS = [
     marks: 89,
     feedback: "Clear modular architecture and strong documentation.",
     evaluatedAt: "2026-10-27T10:30:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   },
   {
     id: "sub_8",
@@ -552,19 +552,19 @@ const INITIAL_SUBMISSIONS = [
     marks: 48,
     feedback: "Crisp layout across mobile and desktop viewports.",
     evaluatedAt: "2026-09-16T14:00:00.000Z",
-    evaluatedBy: "Sir Tatheer"
+    evaluatedBy: "Instructor"
   }
 ];
 const INITIAL_ANNOUNCEMENTS = [
   {
     id: "ann_1",
     title: "Capstone Presentation Schedule \u2014 Fall 2026",
-    body: "Final project presentations for Batch 5 will begin on January 12, 2027 at 10:00 AM PKT. Ensure both your GitHub repository and live deployment URL are verified before the session starts.",
+    body: "Final project presentations for All Cohorts will begin on January 12, 2027 at 10:00 AM PKT. Ensure both your GitHub repository and live deployment URL are verified before the session starts.",
     category: "deadline",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     status: "published",
     publishedAt: "2026-12-27T08:30:00.000Z",
-    authorName: "Sir Tatheer",
+    authorName: "Instructor",
     createdBy: "teacher_root"
   },
   {
@@ -586,7 +586,7 @@ const INITIAL_ANNOUNCEMENTS = [
     batchName: "All Batches",
     status: "scheduled",
     scheduledFor: "2027-01-03T09:00:00.000Z",
-    authorName: "Sir Tatheer",
+    authorName: "Instructor",
     createdBy: "teacher_root"
   },
   {
@@ -626,7 +626,7 @@ const INITIAL_FORMS = [
     title: "Capstone Presentation Slot Registration",
     description: "Select your preferred live presentation window and share backup demo links.",
     status: "published",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     allowMultipleResponses: false,
     restrictToAssigned: true,
     opensAt: "2026-12-22T00:00:00.000Z",
@@ -700,10 +700,10 @@ const INITIAL_FORM_RESPONSES = [
 const INITIAL_SESSIONS = [
   {
     id: "sess_1",
-    title: "Batch 5 Capstone Code Review",
+    title: "All Cohorts Capstone Code Review",
     description: "Live architectural walkthrough and project presentation for shortlisted capstone apps.",
     type: "presentation",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     startAt: "2026-12-29T10:00:00.000Z",
     endAt: "2026-12-29T12:00:00.000Z",
     meetingUrl: "https://meet.google.com",
@@ -725,7 +725,7 @@ const INITIAL_SESSIONS = [
     title: "Full-Stack API & Auth Workshop",
     description: "Hands-on review of role-based authentication, clean API validation, and deployment checklists.",
     type: "workshop",
-    batchName: "Batch 5",
+    batchName: "All Batches",
     startAt: "2026-12-30T14:00:00.000Z",
     endAt: "2026-12-30T16:00:00.000Z",
     meetingUrl: "https://meet.google.com",
@@ -772,7 +772,7 @@ const INITIAL_NOTIFICATIONS = [
   {
     id: "notif_3",
     title: "Assignment graded \u2014 94/100",
-    message: 'Your submission "CampusFlow Portal" has been approved by Sir Tatheer.',
+    message: 'Your submission "CampusFlow Portal" has been approved by your instructor.',
     type: "grade",
     recipientRole: "student",
     recipientId: "stu_1",
@@ -783,7 +783,7 @@ const INITIAL_NOTIFICATIONS = [
   {
     id: "notif_4",
     title: "Curriculum & Mentorship Feedback Open",
-    message: "Batch 5 students are invited to complete the Fall 2026 feedback form.",
+    message: "All Cohorts students are invited to complete the Fall 2026 feedback form.",
     type: "form",
     recipientRole: "all",
     targetId: "form_cohort_feedback",
@@ -793,7 +793,7 @@ const INITIAL_NOTIFICATIONS = [
   {
     id: "notif_5",
     title: "Announcement published",
-    message: "Capstone Presentation Schedule \u2014 Fall 2026 is now visible to Batch 5.",
+    message: "Capstone Presentation Schedule \u2014 Fall 2026 is now visible to All Cohorts.",
     type: "announcement",
     recipientRole: "all",
     targetId: "ann_1",

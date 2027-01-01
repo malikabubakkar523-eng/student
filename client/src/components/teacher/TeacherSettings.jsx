@@ -119,7 +119,7 @@ function TeacherSettings() {
       name: newBatchName.trim(),
       code: newBatchCode.trim().toUpperCase(),
       course: newBatchCourse.trim() || "Web & Mobile App Development",
-      instructorName: account?.displayName || "Sir Tatheer",
+      instructorName: account?.displayName || "Instructor",
       term: academicTerm,
       status: "active"
     });
@@ -248,7 +248,7 @@ function TeacherSettings() {
     id="cfg-notice"
     value={portalNotice}
     onChange={(e) => setPortalNotice(e.target.value)}
-    placeholder="e.g., Batch 5 Demo Week begins Monday"
+    placeholder="e.g., Mid-Term Demo Week begins Monday"
     className={inputClass}
   />
           </div>

@@ -82,7 +82,7 @@ function PortalStepPreview({
                       Welcome Back · {batchName}
                     </div>
                     <div className="font-display text-[14px] font-bold text-[#0F274A]">
-                      {sampleStudent?.fullName || "Batch 5 Student"}
+                      {sampleStudent?.fullName || "All Cohorts Student"}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -269,7 +269,7 @@ function PortalStepPreview({
             <div className="p-4 flex items-center gap-4">
               <Avatar
     src={sampleStudent?.avatarUrl || STUDENT_AVATAR_M1}
-    name={sampleStudent?.fullName || "Batch 5 Student"}
+    name={sampleStudent?.fullName || "All Cohorts Student"}
     size="xl"
   />
               <div className="min-w-0 flex-1 space-y-1">

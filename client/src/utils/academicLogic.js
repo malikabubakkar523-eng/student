@@ -618,7 +618,7 @@ function parseCsvStudents(csvText) {
       email,
       studentId: cols[idIdx]?.trim() || `SMIT-${Date.now().toString().slice(-4)}-${i}`,
       course: cols[courseIdx]?.trim() || "Web & Mobile App Development",
-      batchName: cols[batchIdx]?.trim() || "Batch 5",
+      batchName: cols[batchIdx]?.trim() || "All Batches",
       batchNumber: cols[batchNumIdx]?.trim() || "12",
       whatsapp: cols[waIdx]?.trim() || "+92 300 0000000",
       city: cols[cityIdx]?.trim() || void 0

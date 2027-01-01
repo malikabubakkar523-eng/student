@@ -431,7 +431,7 @@ function TeacherAnnouncements({
         ...chatImageUrl && isSafeImageDataOrUrl(chatImageUrl) ? { imageUrl: chatImageUrl } : {},
         ...chatAttachments.length > 0 ? { attachments: chatAttachments } : {},
         ...chatLinks.length > 0 ? { links: chatLinks } : {},
-        authorName: account?.displayName || "Sir Tatheer",
+        authorName: account?.displayName || "Instructor",
         createdBy: account?.uid || "teacher_root"
       };
       await saveAnnouncement(next, true);
@@ -523,7 +523,7 @@ function TeacherAnnouncements({
         ...modalImageUrl && isSafeImageDataOrUrl(modalImageUrl) ? { imageUrl: modalImageUrl } : {},
         ...modalAttachments.length > 0 ? { attachments: modalAttachments } : {},
         ...modalLinks.length > 0 ? { links: modalLinks } : {},
-        authorName: editingAnn?.authorName || account?.displayName || "Sir Tatheer",
+        authorName: editingAnn?.authorName || account?.displayName || "Instructor",
         createdBy: editingAnn?.createdBy || account?.uid || "teacher_root"
       };
       await saveAnnouncement(next, status === "published" && editingAnn?.status !== "published");

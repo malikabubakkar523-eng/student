@@ -10,6 +10,7 @@ import {
   KeyRound,
   Lock,
   Mail,
+  Pencil,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -22,6 +23,8 @@ import {
 import { useCampus } from "../../context/CampusContext";
 import { filterVisibleStaffAdmins, formatShortDate } from "../../utils/academicLogic";
 import { generateStrongPassword, validatePasswordStrength } from "../../utils/security";
+import { ResetPasswordModal } from "./ResetPasswordModal";
+import { EditStaffModal } from "./EditStaffModal";
 import {
   Avatar,
   btnEmeraldClass,
@@ -63,6 +66,7 @@ function TeacherStaff() {
   const [errorMsg, setErrorMsg] = useState(null);
   const [emailAlreadyInUse, setEmailAlreadyInUse] = useState(false);
   const [resetTarget, setResetTarget] = useState(null);
+  const [editingMember, setEditingMember] = useState(null);
   const [resettingEmail, setResettingEmail] = useState(null);
   const [copiedCreds, setCopiedCreds] = useState(false);
   const [createdResult, setCreatedResult] = useState(null);
@@ -465,6 +469,15 @@ Login URL: ${window.location.origin}/admin`;
                     {isLockedOwner ? <span className="inline-flex items-center gap-1 text-xs text-[#6B82A3]">
                         <Lock className="w-3.5 h-3.5" /> Protected
                       </span> : <div className="inline-flex items-center gap-1.5">
+                        <button
+      type="button"
+      onClick={() => setEditingMember(member)}
+      title="Edit staff details"
+      aria-label={`Edit ${member.fullName}`}
+      className="p-1.5 rounded-lg text-[#526F99] hover:text-[#1D4ED8] hover:bg-[#EFF6FF] cursor-pointer"
+    >
+                          <Pencil className="w-4 h-4" />
+                        </button>
                         {mode === "live" && <button
       type="button"
       disabled={resettingEmail === member.email}
@@ -758,6 +771,7 @@ Login URL: ${window.location.origin}/admin`;
           </form>}
       </Modal>
       <ResetPasswordModal open={Boolean(resetTarget)} target={resetTarget} onClose={() => setResetTarget(null)} />
+      <EditStaffModal member={editingMember} onClose={() => setEditingMember(null)} />
     </div>;
 }
 export {

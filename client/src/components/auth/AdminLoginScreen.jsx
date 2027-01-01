@@ -172,7 +172,7 @@ export function AdminLoginScreen({ onBackToWebsite, accessDeniedMessage }) {
       </main>
 
       <footer className="py-4 px-5 text-center text-[11.5px] text-[#6B82A3] border-t border-[#DCE7F7]">
-        © 2026 SMIT Edu · Saylani Mass IT Training · Batch 5 Administration
+        © 2026 SMIT Edu · Saylani Mass IT Training · Campus Administration
       </footer>
     </div>
   );
