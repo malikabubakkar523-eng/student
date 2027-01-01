@@ -1,0 +1,68 @@
+import { apiRequest, setAuthToken } from "./api";
+const campusApi = {
+  login: async (email, password) => {
+    const data = await apiRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+    setAuthToken(data.token);
+    return data;
+  },
+  adminLogin: async (email, password) => {
+    const data = await apiRequest("/auth/admin-login", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+    setAuthToken(data.token);
+    return data;
+  },
+  getMe: () => apiRequest("/auth/me"),
+  changePassword: (currentPassword, newPassword) => apiRequest("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword })
+  }),
+  adminResetPassword: (email, newPassword) => apiRequest("/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, newPassword })
+  }),
+  forgotPassword: (email) => apiRequest("/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email })
+  }),
+  confirmPasswordReset: (email, code, newPassword) => apiRequest("/auth/confirm-reset", {
+    method: "POST",
+    body: JSON.stringify({ email, code, newPassword })
+  }),
+  provisionUser: (payload) => apiRequest("/auth/provision-user", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }),
+  getPublicPortal: () => apiRequest("/portal/public"),
+  getBootstrap: () => apiRequest("/portal/bootstrap"),
+  submitPublicForm: (formId, payload) => apiRequest(`/portal/forms/${encodeURIComponent(formId)}/submit`, {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }),
+  restoreBackup: (payload) => apiRequest("/portal/restore", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }),
+  upsert: (resource, item) => apiRequest(`/${resource}/${encodeURIComponent(item.id)}`, {
+    method: "PUT",
+    body: JSON.stringify(item)
+  }),
+  remove: (resource, id) => apiRequest(`/${resource}/${encodeURIComponent(id)}`, {
+    method: "DELETE"
+  }),
+  saveSettings: (settings) => apiRequest("/settings", {
+    method: "PUT",
+    body: JSON.stringify(settings)
+  }),
+  bulkMarkAttendance: (records) => apiRequest("/attendance/bulk", {
+    method: "POST",
+    body: JSON.stringify({ records })
+  })
+};
+export {
+  campusApi
+};

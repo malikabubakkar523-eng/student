@@ -1,0 +1,387 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { DEFAULT_SETTINGS } from "../data/seedData";
+import { testServerConnection } from "../services/api";
+import { campusApi } from "../services/campusApi";
+import {
+  ADMIN_AUTOBACKUP_STORAGE_KEY,
+  STUDENT_AUTOBACKUP_STORAGE_KEY,
+  createAdminBackupPayload,
+  createStudentBackupPayload,
+  downloadBackupJson,
+  loadLocalAutoBackups,
+  saveLocalAutoBackup
+} from "../utils/backupLogic";
+import { useCampusActions } from "./useCampusActions";
+import { useCampusAuth } from "./useCampusAuth";
+import { useOverlayState } from "./useOverlayState";
+import { loadPreviewState, PREVIEW_STORAGE_KEY } from "./usePreviewState";
+import { makeId } from "./useOverlayState";
+const CampusContext = createContext(null);
+const CampusUiOverlayContext = createContext(null);
+function CampusProvider({ children }) {
+  const overlay = useOverlayState();
+  const [mode, setMode] = useState("signed_out");
+  const [account, setAccount] = useState(null);
+  const [previewRole, setPreviewRole] = useState("student");
+  const [previewStudentId, setPreviewStudentId] = useState("stu_1");
+  const [previewStore, setPreviewStore] = useState(loadPreviewState);
+  const [liveBatches, setLiveBatches] = useState([]);
+  const [liveStudents, setLiveStudents] = useState([]);
+  const [liveAssignments, setLiveAssignments] = useState([]);
+  const [liveSubmissions, setLiveSubmissions] = useState([]);
+  const [liveAnnouncements, setLiveAnnouncements] = useState([]);
+  const [liveForms, setLiveForms] = useState([]);
+  const [liveFormResponses, setLiveFormResponses] = useState([]);
+  const [liveSessions, setLiveSessions] = useState([]);
+  const [liveNotifications, setLiveNotifications] = useState([]);
+  const [liveStaffAdmins, setLiveStaffAdmins] = useState([]);
+  const [liveAttendance, setLiveAttendance] = useState([]);
+  const [liveSettings, setLiveSettings] = useState(DEFAULT_SETTINGS);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [dbConnected, setDbConnected] = useState(null);
+  const [isOnline, setIsOnline] = useState(
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [activeClassId, setActiveClassId] = useState("all");
+  const [adminAutoBackups, setAdminAutoBackups] = useState(
+    () => loadLocalAutoBackups(ADMIN_AUTOBACKUP_STORAGE_KEY)
+  );
+  const [studentAutoBackups] = useState(
+    () => loadLocalAutoBackups(STUDENT_AUTOBACKUP_STORAGE_KEY)
+  );
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(previewStore));
+    } catch {
+    }
+  }, [previewStore]);
+  useEffect(() => {
+    if (mode !== "signed_out") return;
+    campusApi.getPublicPortal().then((pub) => {
+      setLiveBatches(pub.batches);
+      setLiveAnnouncements(pub.announcements);
+      setLiveForms(pub.forms);
+      if (pub.settings) setLiveSettings(pub.settings);
+      setDbConnected(true);
+    }).catch(() => {
+      setDbConnected(false);
+    });
+  }, [mode]);
+  const loadBootstrap = useCallback(async () => {
+    setDataLoading(true);
+    try {
+      const data = await campusApi.getBootstrap();
+      setLiveBatches(data.batches);
+      setLiveStudents(data.students);
+      setLiveAssignments(data.assignments);
+      setLiveSubmissions(data.submissions);
+      setLiveAnnouncements(data.announcements);
+      setLiveForms(data.forms);
+      setLiveFormResponses(data.formResponses);
+      setLiveSessions(data.sessions);
+      setLiveNotifications(data.notifications);
+      setLiveStaffAdmins(data.staffAdmins);
+      setLiveAttendance(Array.isArray(data.attendance) ? data.attendance : []);
+      if (data.settings) setLiveSettings(data.settings);
+      setDbConnected(true);
+    } catch {
+      setDbConnected(false);
+    } finally {
+      setDataLoading(false);
+    }
+  }, []);
+  const resetLiveStore = useCallback(() => {
+    setLiveBatches([]);
+    setLiveStudents([]);
+    setLiveAssignments([]);
+    setLiveSubmissions([]);
+    setLiveAnnouncements([]);
+    setLiveForms([]);
+    setLiveFormResponses([]);
+    setLiveSessions([]);
+    setLiveNotifications([]);
+    setLiveStaffAdmins([]);
+    setLiveAttendance([]);
+  }, []);
+  const applyLiveSlice = useCallback((storeKey, updater) => {
+    switch (storeKey) {
+      case "batches":
+        setLiveBatches(updater);
+        break;
+      case "students":
+        setLiveStudents(updater);
+        break;
+      case "assignments":
+        setLiveAssignments(updater);
+        break;
+      case "submissions":
+        setLiveSubmissions(updater);
+        break;
+      case "announcements":
+        setLiveAnnouncements(updater);
+        break;
+      case "forms":
+        setLiveForms(updater);
+        break;
+      case "formResponses":
+        setLiveFormResponses(updater);
+        break;
+      case "sessions":
+        setLiveSessions(updater);
+        break;
+      case "notifications":
+        setLiveNotifications(updater);
+        break;
+      case "staffAdmins":
+        setLiveStaffAdmins(updater);
+        break;
+      case "attendance":
+        setLiveAttendance(updater);
+        break;
+      case "settings":
+        setLiveSettings(updater);
+        break;
+      default:
+        break;
+    }
+  }, []);
+  const isLive = mode === "live";
+  const batches = isLive ? liveBatches : previewStore.batches;
+  const students = isLive ? liveStudents : previewStore.students;
+  const assignments = isLive ? liveAssignments : previewStore.assignments;
+  const submissions = isLive ? liveSubmissions : previewStore.submissions;
+  const announcements = isLive ? liveAnnouncements : previewStore.announcements;
+  const forms = isLive ? liveForms : previewStore.forms;
+  const formResponses = isLive ? liveFormResponses : previewStore.formResponses;
+  const sessions = isLive ? liveSessions : previewStore.sessions;
+  const notifications = isLive ? liveNotifications : previewStore.notifications;
+  const staffAdmins = isLive ? liveStaffAdmins : previewStore.staffAdmins;
+  const attendance = isLive ? liveAttendance : previewStore.attendance || [];
+  const settings = isLive ? liveSettings : previewStore.settings;
+  const activeClass = useMemo(
+    () => batches.find((b) => b.id === activeClassId) || null,
+    [activeClassId, batches]
+  );
+  const effectiveAccount = useMemo(() => {
+    if (mode === "live") return account;
+    if (mode === "preview") {
+      return {
+        uid: previewRole === "teacher" ? "preview_teacher" : `preview_${previewStudentId}`,
+        email: previewRole === "teacher" ? "shaheer.dev.ali@gmail.com" : "bilal.ahmed@students.smit.edu",
+        displayName: previewRole === "teacher" ? "Shaheer Ali (Preview)" : "Student Preview",
+        role: previewRole,
+        profileCompleted: true,
+        studentDocId: previewRole === "student" ? previewStudentId : void 0
+      };
+    }
+    return null;
+  }, [account, mode, previewRole, previewStudentId]);
+  const currentStudentProfile = useMemo(() => {
+    if (!effectiveAccount || effectiveAccount.role !== "student") return null;
+    return students.find((s) => s.id === effectiveAccount.studentDocId) || students.find((s) => s.email.toLowerCase() === effectiveAccount.email.toLowerCase()) || null;
+  }, [effectiveAccount, students]);
+  const auth = useCampusAuth({
+    setMode,
+    setAccount,
+    setPreviewRole,
+    setPreviewStudentId,
+    setPreviewStore,
+    setDbConnected,
+    pushToast: overlay.pushToast,
+    loadBootstrap,
+    resetLiveStore,
+    mode,
+    account: effectiveAccount,
+    students,
+    staffAdmins,
+    activeClassName: activeClass?.name || "Batch 5"
+  });
+  const actions = useCampusActions({
+    mode,
+    account: effectiveAccount,
+    currentStudentProfile,
+    batches,
+    students,
+    assignments,
+    submissions,
+    announcements,
+    forms,
+    formResponses,
+    sessions,
+    notifications,
+    staffAdmins,
+    attendance,
+    settings,
+    setPreviewStore,
+    applyLiveSlice,
+    loadBootstrap,
+    pushToast: overlay.pushToast,
+    requestConfirm: overlay.requestConfirm
+  });
+  const retryConnection = useCallback(async () => {
+    const ok = await testServerConnection();
+    setDbConnected(ok);
+    if (ok && mode === "live") await loadBootstrap();
+    return ok;
+  }, [loadBootstrap, mode]);
+  const triggerAdminAutoBackupNow = useCallback(() => {
+    const payload = createAdminBackupPayload({
+      createdBy: effectiveAccount?.displayName || "Admin",
+      sourceMode: mode === "live" ? "live" : "preview",
+      data: {
+        batches,
+        students,
+        assignments,
+        submissions,
+        announcements,
+        forms,
+        formResponses,
+        sessions,
+        notifications,
+        staffAdmins,
+        settings
+      }
+    });
+    const next = saveLocalAutoBackup(ADMIN_AUTOBACKUP_STORAGE_KEY, payload);
+    setAdminAutoBackups(next);
+    overlay.pushToast("Snapshot saved locally.", "success");
+  }, [
+    announcements,
+    assignments,
+    batches,
+    effectiveAccount?.displayName,
+    formResponses,
+    forms,
+    mode,
+    notifications,
+    overlay,
+    sessions,
+    settings,
+    staffAdmins,
+    students,
+    submissions
+  ]);
+  const downloadAdminBackup = useCallback(() => {
+    const payload = createAdminBackupPayload({
+      createdBy: effectiveAccount?.displayName || "Admin",
+      sourceMode: mode === "live" ? "live" : "preview",
+      data: {
+        batches,
+        students,
+        assignments,
+        submissions,
+        announcements,
+        forms,
+        formResponses,
+        sessions,
+        notifications,
+        staffAdmins,
+        settings
+      }
+    });
+    downloadBackupJson(`smit-edu-backup-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, payload);
+  }, [
+    announcements,
+    assignments,
+    batches,
+    effectiveAccount?.displayName,
+    formResponses,
+    forms,
+    mode,
+    notifications,
+    sessions,
+    settings,
+    staffAdmins,
+    students,
+    submissions
+  ]);
+  const downloadStudentBackup = useCallback(() => {
+    if (!currentStudentProfile) return;
+    const payload = createStudentBackupPayload({
+      student: currentStudentProfile,
+      assignments,
+      submissions: submissions.filter((s) => s.studentId === currentStudentProfile.id),
+      announcements,
+      forms,
+      formResponses: formResponses.filter((r) => r.studentId === currentStudentProfile.id),
+      sessions
+    });
+    downloadBackupJson(`smit-student-backup-${currentStudentProfile.studentId}.json`, payload);
+  }, [announcements, assignments, currentStudentProfile, formResponses, forms, sessions, submissions]);
+  const value = {
+    authReady: auth.authReady,
+    firebaseUser: effectiveAccount,
+    account: effectiveAccount,
+    mode,
+    ...auth,
+    batches,
+    students,
+    assignments,
+    submissions,
+    announcements,
+    forms,
+    formResponses,
+    sessions,
+    notifications,
+    staffAdmins,
+    attendance,
+    settings,
+    currentStudentProfile,
+    dataLoading,
+    dbConnected,
+    isOnline,
+    pendingOfflineWrites: 0,
+    retryConnection,
+    pushToast: overlay.pushToast,
+    requestConfirm: overlay.requestConfirm,
+    browserPushStatus: overlay.browserPushStatus,
+    requestBrowserPushPermission: overlay.requestBrowserPushPermission,
+    registerNotificationClickHandler: overlay.registerNotificationClickHandler,
+    adminAutoBackups,
+    studentAutoBackups,
+    triggerAdminAutoBackupNow,
+    downloadAdminBackup,
+    downloadStudentBackup,
+    activeClassId,
+    activeClass,
+    setActiveClassId,
+    ...actions
+  };
+  const overlayValue = {
+    toasts: overlay.toasts,
+    dismissToast: overlay.dismissToast,
+    confirmState: overlay.confirmState,
+    resolveConfirm: overlay.resolveConfirm,
+    pushAlerts: overlay.pushAlerts,
+    dismissPushAlert: overlay.dismissPushAlert
+  };
+  return <CampusContext.Provider value={value}>
+      <CampusUiOverlayContext.Provider value={overlayValue}>{children}</CampusUiOverlayContext.Provider>
+    </CampusContext.Provider>;
+}
+function useCampus() {
+  const ctx = useContext(CampusContext);
+  if (!ctx) throw new Error("useCampus must be used inside CampusProvider");
+  return ctx;
+}
+function useCampusOverlay() {
+  const ctx = useContext(CampusUiOverlayContext);
+  if (!ctx) throw new Error("useCampusOverlay must be used inside CampusProvider");
+  return ctx;
+}
+export {
+  CampusProvider,
+  makeId,
+  useCampus,
+  useCampusOverlay
+};
