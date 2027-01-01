@@ -44,6 +44,16 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'malikabubakkar523@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAILS = [
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  'shaheer.dev.ali@gmail.com',
+] as const;
+
+export function isBootstrappedAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return BOOTSTRAPPED_ADMIN_EMAILS.some((entry) => entry.toLowerCase() === normalized);
+}
 
 export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
@@ -66,7 +76,12 @@ export async function registerWithEmail(fullName: string, email: string, passwor
   return credential;
 }
 
-export async function createStaffAuthUser(fullName: string, email: string, password: string) {
+export async function createStaffAuthUser(
+  fullName: string,
+  email: string,
+  password: string,
+  options?: { skipVerificationEmail?: boolean }
+) {
   const secondaryApp =
     getApps().find((a) => a.name === 'StaffProvisioner') ||
     initializeApp(firebaseConfig, 'StaffProvisioner');
@@ -76,11 +91,13 @@ export async function createStaffAuthUser(fullName: string, email: string, passw
     await updateProfile(credential.user, { displayName: fullName.trim() });
   }
   let verificationEmailSent = false;
-  try {
-    await sendEmailVerification(credential.user);
-    verificationEmailSent = true;
-  } catch {
-    verificationEmailSent = false;
+  if (!options?.skipVerificationEmail) {
+    try {
+      await sendEmailVerification(credential.user);
+      verificationEmailSent = true;
+    } catch {
+      verificationEmailSent = false;
+    }
   }
   const createdUid = credential.user.uid;
   await signOut(secondaryAuth);

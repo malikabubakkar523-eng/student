@@ -24,6 +24,7 @@ import {
   db,
   getAuthErrorMessage,
   handleFirestoreError,
+  isBootstrappedAdminEmail,
   OperationType,
   resendVerificationForCredentials,
   sendPasswordReset,
@@ -394,6 +395,7 @@ interface CampusContextValue {
     password?: string;
     title: string;
     staffRole: StaffAdmin['staffRole'];
+    skipVerificationEmail?: boolean;
   }) => Promise<{
     ok: boolean;
     error?: string;
@@ -794,7 +796,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       user: FirebaseUser
     ): Promise<{ allowed: boolean; account?: UserAccount; error?: string }> => {
       const isAdminEmail =
-        user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() && user.emailVerified;
+        isBootstrappedAdminEmail(user.email) && user.emailVerified;
 
       let existingUserDoc: UserAccount | null = null;
       const userRef = doc(db, 'users', user.uid);
@@ -933,7 +935,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       }
 
       const isAdminEmail =
-        user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() && user.emailVerified;
+        isBootstrappedAdminEmail(user.email) && user.emailVerified;
 
       try {
         const userRef = doc(db, 'users', user.uid);
@@ -1309,8 +1311,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       try {
         const cred = await signInWithEmail(normalizedEmail, password);
         const user = cred.user;
-        const isBootstrappedEmail =
-          user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+        const isBootstrappedEmail = isBootstrappedAdminEmail(user.email);
         const isBootstrappedAdmin = isBootstrappedEmail && user.emailVerified;
 
         let existingUserDoc: UserAccount | null = null;
@@ -1323,7 +1324,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           existingUserDoc = null;
         }
 
-        if (isBootstrappedEmail && !user.emailVerified) {
+        if (isBootstrappedEmail && existingUserDoc?.role !== 'teacher' && !user.emailVerified) {
           await signOutUser();
           setAccount(null);
           setMode('signed_out');
@@ -1331,7 +1332,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
             ok: false,
             needsVerification: true,
             error:
-              'Your primary owner email is not verified yet. Open the verification link sent to your inbox (check Spam too), or resend it below.',
+              'Your admin email is not verified yet. Open the verification link sent to your inbox (check Spam too), or resend it below.',
           };
         }
 
@@ -1367,18 +1368,23 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
 
         sharedLoginThrottle.recordSuccess('admin', normalizedEmail);
         logSecurityEvent('auth.login_success', { portal: 'admin', role: 'teacher' });
+        const teacherAccount: UserAccount = stripUndefined({
+          ...(existingUserDoc || {}),
+          uid: user.uid,
+          email: existingUserDoc?.email || user.email || '',
+          displayName: existingUserDoc?.displayName || user.displayName || 'SMIT Admin',
+          photoUrl: existingUserDoc?.photoUrl || user.photoURL || TEACHER_AVATAR_IMAGE,
+          role: 'teacher',
+          profileCompleted: true,
+          updatedAt: new Date().toISOString(),
+        });
+        if (!existingUserDoc && isBootstrappedAdmin) {
+          void setDoc(doc(db, 'users', user.uid), teacherAccount).catch(() => {
+            // non-blocking
+          });
+        }
         setFirebaseUser(user);
-        setAccount(
-          stripUndefined({
-            ...(existingUserDoc || {}),
-            uid: user.uid,
-            email: existingUserDoc?.email || user.email || '',
-            displayName: existingUserDoc?.displayName || user.displayName || 'SMIT Admin',
-            photoUrl: existingUserDoc?.photoUrl || user.photoURL || TEACHER_AVATAR_IMAGE,
-            role: 'teacher',
-            profileCompleted: true,
-          })
-        );
+        setAccount(teacherAccount);
         setMode('firebase');
         pushToast('Welcome to the Admin Portal');
         return { ok: true };
@@ -1406,7 +1412,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       const cred = await signInWithGoogle();
       const user = cred.user;
       const isBootstrappedAdmin =
-        user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase() && user.emailVerified;
+        isBootstrappedAdminEmail(user.email) && user.emailVerified;
 
       let existingUserDoc: UserAccount | null = null;
       try {
@@ -1446,18 +1452,23 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
+      const teacherAccount: UserAccount = stripUndefined({
+        ...(existingUserDoc || {}),
+        uid: user.uid,
+        email: existingUserDoc?.email || user.email || '',
+        displayName: existingUserDoc?.displayName || user.displayName || 'SMIT Admin',
+        photoUrl: existingUserDoc?.photoUrl || user.photoURL || TEACHER_AVATAR_IMAGE,
+        role: 'teacher',
+        profileCompleted: true,
+        updatedAt: new Date().toISOString(),
+      });
+      if (!existingUserDoc && isBootstrappedAdmin) {
+        void setDoc(doc(db, 'users', user.uid), teacherAccount).catch(() => {
+          // non-blocking
+        });
+      }
       setFirebaseUser(user);
-      setAccount(
-        stripUndefined({
-          ...(existingUserDoc || {}),
-          uid: user.uid,
-          email: existingUserDoc?.email || user.email || '',
-          displayName: existingUserDoc?.displayName || user.displayName || 'Sir Tatheer',
-          photoUrl: existingUserDoc?.photoUrl || user.photoURL || TEACHER_AVATAR_IMAGE,
-          role: 'teacher',
-          profileCompleted: true,
-        })
-      );
+      setAccount(teacherAccount);
       setMode('firebase');
       pushToast('Welcome to the Admin Portal');
       return { ok: true };
@@ -3019,6 +3030,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       password?: string;
       title: string;
       staffRole: StaffAdmin['staffRole'];
+      skipVerificationEmail?: boolean;
     }): Promise<{
       ok: boolean;
       error?: string;
@@ -3039,11 +3051,19 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: 'Valid full name and email address are required.' };
       }
 
-      if (
-        isDeveloperAdminEmail(normalizedEmail) ||
-        staffAdmins.some((s) => s.email.toLowerCase() === normalizedEmail)
-      ) {
-        return { ok: false, error: 'This email is already part of the admin staff team.' };
+      if (isDeveloperAdminEmail(normalizedEmail)) {
+        return { ok: false, error: 'This email is already the primary owner account.' };
+      }
+
+      const existingStaffRecord = staffAdmins.find(
+        (s) => s.email.toLowerCase() === normalizedEmail
+      );
+      if (existingStaffRecord && existingStaffRecord.uid) {
+        return {
+          ok: false,
+          error:
+            'This email is already linked in Admin Staff. Use the Reset button or Firebase Console Authentication Users to change its password.',
+        };
       }
 
       if (mode !== 'firebase') {
@@ -3123,7 +3143,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
                 'No existing account found for this email. Set a strong initial password (8+ chars, uppercase, lowercase & number).',
             };
           }
-          const created = await createStaffAuthUser(cleanName, normalizedEmail, payload.password);
+          const created = await createStaffAuthUser(
+            cleanName,
+            normalizedEmail,
+            payload.password,
+            { skipVerificationEmail: payload.skipVerificationEmail }
+          );
           staffUid = created.uid;
           createdNewAuth = true;
           passwordApplied = true;
@@ -3142,15 +3167,15 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         }
 
         const staffDoc: StaffAdmin = stripUndefined({
-          id: makeId('staff'),
+          id: existingStaffRecord?.id || makeId('staff'),
           ...(staffUid ? { uid: staffUid } : {}),
           fullName: cleanName,
           email: normalizedEmail,
           staffRole: payload.staffRole,
           title: cleanTitle,
           status: 'active',
-          addedBy: account?.displayName || 'Admin',
-          createdAt: new Date().toISOString(),
+          addedBy: existingStaffRecord?.addedBy || account?.displayName || 'Admin',
+          createdAt: existingStaffRecord?.createdAt || new Date().toISOString(),
         });
         await setDoc(doc(db, 'staff_admins', staffDoc.id), staffDoc);
         logSecurityEvent('admin.staff_created', {
@@ -3178,7 +3203,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
             : '';
         const emailAlreadyInUse = code === 'auth/email-already-in-use';
         const msg = emailAlreadyInUse
-          ? `An account for "${normalizedEmail}" already exists in Firebase Authentication (so a new password cannot overwrite it from here). Click "Send Password Reset Email" below so they can set a password, or ask them to sign in with Google.`
+          ? `An account for "${normalizedEmail}" already exists in Firebase Authentication. For security, existing passwords cannot be overwritten from the browser — open Firebase Console → Authentication → Users to update or delete it (no Gmail inbox needed), or send a password reset email.`
           : getAuthErrorMessage(err);
         pushToast(msg, 'error');
         return { ok: false, error: msg, emailAlreadyInUse, staffEmail: normalizedEmail };

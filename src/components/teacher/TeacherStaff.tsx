@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
@@ -15,6 +16,7 @@ import {
   Trash2,
   UserCheck,
   UserCog,
+  Users,
   UserX,
 } from 'lucide-react';
 import { useCampus } from '../../context/CampusContext';
@@ -29,8 +31,13 @@ import {
   labelClass,
   Modal,
   PillSelect,
+  SectionTabBar,
+  SectionTabButton,
   StatusBadge,
 } from '../ui/Primitives';
+
+const FIREBASE_AUTH_USERS_URL =
+  'https://console.firebase.google.com/project/diesel-answer-54wsx/authentication/users';
 
 const ROLE_LABELS: Record<StaffAdmin['staffRole'], string> = {
   admin: 'Full Admin',
@@ -49,11 +56,13 @@ export function TeacherStaff() {
     requestPasswordReset,
   } = useCampus();
 
+  const [activeTab, setActiveTab] = useState<'directory' | 'direct_login'>('directory');
   const [modalOpen, setModalOpen] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [skipVerificationEmail, setSkipVerificationEmail] = useState(true);
   const [title, setTitle] = useState('');
   const [staffRole, setStaffRole] = useState<StaffAdmin['staffRole']>('admin');
   const [submitting, setSubmitting] = useState(false);
@@ -85,17 +94,22 @@ export function TeacherStaff() {
     };
   }, [visibleStaff]);
 
-  const openAddModal = () => {
+  const resetFormFields = () => {
     setFullName('');
     setEmail('');
     setPassword('');
     setShowPassword(false);
+    setSkipVerificationEmail(true);
     setTitle('');
     setStaffRole('admin');
     setErrorMsg(null);
     setEmailAlreadyInUse(false);
     setCreatedResult(null);
     setCopiedCreds(false);
+  };
+
+  const openAddModal = () => {
+    resetFormFields();
     setModalOpen(true);
   };
 
@@ -139,6 +153,7 @@ export function TeacherStaff() {
         password: exactPassword || undefined,
         title,
         staffRole,
+        skipVerificationEmail,
       });
       if (!res.ok) {
         setErrorMsg(res.error || 'Could not add staff admin.');
@@ -173,6 +188,256 @@ export function TeacherStaff() {
           Add Admin / Staff
         </button>
       </div>
+
+      {/* Section Tabs */}
+      <SectionTabBar ariaLabel="Staff management tabs">
+        <SectionTabButton
+          active={activeTab === 'directory'}
+          onClick={() => setActiveTab('directory')}
+          icon={Users}
+          label="Staff Directory"
+          count={visibleStaff.length}
+        />
+        <SectionTabButton
+          active={activeTab === 'direct_login'}
+          onClick={() => {
+            resetFormFields();
+            setActiveTab('direct_login');
+          }}
+          icon={KeyRound}
+          label="Direct Login Setup"
+        />
+      </SectionTabBar>
+
+      {activeTab === 'direct_login' ? (
+        <div className="bg-white border border-[#DCE7F7] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 max-w-2xl">
+          <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E5EEFA]">
+            <div>
+              <h3 className="font-display text-base font-bold text-[#0F274A]">
+                Create Direct Admin Login (No Gmail Inbox Needed)
+              </h3>
+              <p className="mt-1 text-xs text-[#526F99] leading-relaxed">
+                Creates an encrypted login account directly inside <strong>Firebase Authentication</strong> and grants full Admin Panel access right away — no email confirmation link required. Passwords are never saved in plain text in Firestore.
+              </p>
+            </div>
+            <a
+              href={FIREBASE_AUTH_USERS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${btnSecondaryClass} shrink-0 text-xs`}
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-[#1D4ED8]" />
+              <span>Firebase Users</span>
+            </a>
+          </div>
+
+          {createdResult ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] space-y-2.5 text-xs text-[#0F274A]">
+                <div className="flex items-center gap-2 font-bold text-[#1D4ED8] text-sm">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{createdResult.staffName} ready for direct login</span>
+                </div>
+                <div className="bg-white border border-[#DCE7F7] rounded-lg p-3 space-y-1 font-mono text-[11.5px]">
+                  <div><span className="text-[#526F99]">Email:</span> {createdResult.staffEmail}</div>
+                  {createdResult.passwordShown ? (
+                    <div><span className="text-[#526F99]">Password:</span> {createdResult.passwordShown}</div>
+                  ) : null}
+                  <div><span className="text-[#526F99]">Login URL:</span> {window.location.origin}/admin</div>
+                </div>
+                {createdResult.isPreview ? (
+                  <p className="text-[11.5px] text-[#476285]">
+                    Preview workspace mode: sign into the live Firebase Admin Portal to create real Firebase Authentication credentials.
+                  </p>
+                ) : createdResult.createdNewAuth && createdResult.passwordApplied ? (
+                  <p className="text-[11.5px] text-[#15803D] font-medium">
+                    Done! Open <strong>/admin</strong> on any device and sign in right now with this exact email and password — no email message needed.
+                  </p>
+                ) : (
+                  <p className="text-[11.5px] text-[#92400E] font-medium">
+                    This email already existed in Firebase Auth, so its previous password remains active. Use Firebase Users above if you need to replace it without an inbox.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleCopyCredentials(createdResult.staffEmail, createdResult.passwordShown)
+                  }
+                  className={btnSecondaryClass}
+                >
+                  {copiedCreds ? <Check className="w-4 h-4 text-[#15803D]" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedCreds ? 'Copied!' : 'Copy Credentials'}</span>
+                </button>
+                <button type="button" onClick={resetFormFields} className={btnEmeraldClass}>
+                  Create Another Admin
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleAdd} className="space-y-4">
+              {errorMsg && (
+                <div className="space-y-2.5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B]">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
+                  </div>
+                  {emailAlreadyInUse && (
+                    <div className="ml-6 flex flex-wrap gap-2">
+                      <a
+                        href={FIREBASE_AUTH_USERS_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FCA5A5] text-[11.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open Firebase Auth Users</span>
+                      </a>
+                      {email.trim() && (
+                        <button
+                          type="button"
+                          disabled={resettingEmail === email.trim().toLowerCase()}
+                          onClick={() => void handleSendReset(email.trim().toLowerCase())}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FCA5A5] text-[11.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-60"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          <span>Send Reset Email</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label htmlFor="dl-name" className={labelClass}>Full Name *</label>
+                  <input
+                    id="dl-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g., Sir Shaheer Hussain"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="dl-email" className={labelClass}>Login Email *</label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#526F99] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="dl-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="co-admin@example.com"
+                      className={`${inputClass} pl-9`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label htmlFor="dl-role" className={labelClass}>Staff Role</label>
+                  <PillSelect
+                    id="dl-role"
+                    icon={UserCog}
+                    value={staffRole}
+                    onChange={(e) => setStaffRole(e.target.value as StaffAdmin['staffRole'])}
+                    className="w-full"
+                  >
+                    <option value="admin">Full Admin</option>
+                    <option value="co_instructor">Co-Instructor</option>
+                    <option value="assistant">Teaching Assistant</option>
+                  </PillSelect>
+                </div>
+                <div>
+                  <label htmlFor="dl-title" className={labelClass}>Designation / Title</label>
+                  <input
+                    id="dl-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Co-Admin Instructor"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label htmlFor="dl-pass" className="block text-xs font-semibold text-[#1E3A6B]">
+                    Direct Login Password {mode === 'firebase' ? '*' : '(Optional in Preview)'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGeneratePassword}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>Generate Strong</span>
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    id="dl-pass"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Example: CampusPass12"
+                    className={`${inputClass} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B82A3] hover:text-[#0F274A] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {password.length > 0 && (
+                  <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
+                    {passwordStrength.valid ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-[#15803D]">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Strong password ready
+                      </span>
+                    ) : (
+                      <span className="font-medium text-[#B45309]">
+                        {passwordStrength.errors[0]}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-[#39557D] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={skipVerificationEmail}
+                  onChange={(e) => setSkipVerificationEmail(e.target.checked)}
+                  className="mt-0.5 rounded border-[#C7D7EE] text-[#1D4ED8]"
+                />
+                <span>
+                  Skip sending verification email (recommended when this email does not have a Gmail inbox — login works immediately).
+                </span>
+              </label>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#E5EEFA]">
+                <button type="submit" disabled={submitting} className={btnEmeraldClass}>
+                  <KeyRound className="w-4 h-4" />
+                  <span>{submitting ? 'Saving Login…' : 'Save Admin Login Directly'}</span>
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-3 bg-white border border-[#DCE7F7] rounded-xl divide-x divide-[#E5EEFA] shadow-xs">
@@ -370,6 +635,8 @@ export function TeacherStaff() {
           );
         })}
       </div>
+        </>
+      )}
 
       {/* Add Admin Modal */}
       <Modal
@@ -441,19 +708,30 @@ export function TeacherStaff() {
                   <span>{errorMsg}</span>
                 </div>
                 {emailAlreadyInUse && email.trim() && (
-                  <button
-                    type="button"
-                    disabled={resettingEmail === email.trim().toLowerCase()}
-                    onClick={() => void handleSendReset(email.trim().toLowerCase())}
-                    className="ml-6 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FCA5A5] text-[11.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-60"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>
-                      {resettingEmail === email.trim().toLowerCase()
-                        ? 'Sending Reset Link…'
-                        : 'Send Password Reset Email'}
-                    </span>
-                  </button>
+                  <div className="ml-6 flex flex-wrap gap-2">
+                    <a
+                      href={FIREBASE_AUTH_USERS_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FCA5A5] text-[11.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Firebase Auth Users</span>
+                    </a>
+                    <button
+                      type="button"
+                      disabled={resettingEmail === email.trim().toLowerCase()}
+                      onClick={() => void handleSendReset(email.trim().toLowerCase())}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FCA5A5] text-[11.5px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer disabled:opacity-60"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>
+                        {resettingEmail === email.trim().toLowerCase()
+                          ? 'Sending Reset Link…'
+                          : 'Send Password Reset Email'}
+                      </span>
+                    </button>
+                  </div>
                 )}
               </div>
             )}
