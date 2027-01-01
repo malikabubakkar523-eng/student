@@ -10,7 +10,6 @@ import {
   Lock,
   Mail,
 } from "lucide-react";
-import { CAMPUS_HERO_IMAGE } from "../../data/seedData";
 import { useCampus } from "../../context/CampusContext";
 import { ForgotPasswordPanel } from "./ForgotPasswordPanel";
 
@@ -41,14 +40,12 @@ export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }) {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFFFF] text-[#0F274A]">
-      <div className="relative lg:w-[50%] min-h-[240px] lg:min-h-screen flex flex-col justify-between overflow-hidden bg-[#0F274A]">
-        <img
-          src={CAMPUS_HERO_IMAGE}
-          alt="SMIT Edu modern sunlit campus atrium and library"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
+      <div className="relative lg:w-[50%] min-h-[240px] lg:min-h-screen flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B1B34] via-[#0F274A] to-[#1D4ED8]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_20%_20%,rgba(147,197,253,0.45),transparent_55%),radial-gradient(circle_at_80%_75%,rgba(59,130,246,0.35),transparent_50%)]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/82 via-[#0F172A]/50 to-[#0B1220]/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/70 via-transparent to-[#0B1220]/20" />
 
         <div className="relative z-10 p-6 sm:p-10 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
