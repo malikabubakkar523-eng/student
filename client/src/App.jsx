@@ -5,6 +5,8 @@ import { resolveNotificationTarget } from "./utils/academicLogic";
 import {
   STUDENT_PAGE_STORAGE_KEY,
   TEACHER_PAGE_STORAGE_KEY,
+  VALID_STUDENT_PAGES,
+  VALID_TEACHER_PAGES,
   TEACHER_TITLES,
   STUDENT_TITLES,
   readInitialStudentPage,
