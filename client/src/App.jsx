@@ -2,6 +2,15 @@ import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { CampusProvider, useCampus, useCampusOverlay } from "./context/CampusContext";
 import { ConfirmDialog, PushNotificationStack, ToastContainer } from "./components/ui/Primitives";
 import { resolveNotificationTarget } from "./utils/academicLogic";
+import {
+  STUDENT_PAGE_STORAGE_KEY,
+  TEACHER_PAGE_STORAGE_KEY,
+  TEACHER_TITLES,
+  STUDENT_TITLES,
+  readInitialStudentPage,
+  readInitialTeacherPage,
+  resolveRouteFromLocation
+} from "./appRouting";
 const LandingWebsite = lazy(
   () => import("./components/marketing/LandingWebsite").then((m) => ({ default: m.LandingWebsite }))
 );
@@ -83,81 +92,7 @@ const StudentResults = lazy(
 const StudentProfilePage = lazy(
   () => import("./components/student/StudentProfilePage").then((m) => ({ default: m.StudentProfilePage }))
 );
-const STUDENT_PAGE_STORAGE_KEY = "smit_edu_student_page_v1";
-const TEACHER_PAGE_STORAGE_KEY = "smit_edu_teacher_page_v1";
-const VALID_STUDENT_PAGES = /* @__PURE__ */ new Set([
-  "dashboard",
-  "assignments",
-  "forms",
-  "results",
-  "profile"
-]);
-const VALID_TEACHER_PAGES = /* @__PURE__ */ new Set([
-  "dashboard",
-  "classes",
-  "assignments",
-  "submitted_assignments",
-  "forms",
-  "announcements",
-  "students",
-  "attendance",
-  "reports",
-  "staff",
-  "sessions",
-  "settings"
-]);
-function readInitialStudentPage() {
-  try {
-    const raw = localStorage.getItem(STUDENT_PAGE_STORAGE_KEY);
-    if (raw && VALID_STUDENT_PAGES.has(raw)) return raw;
-  } catch {
-  }
-  return "dashboard";
-}
-function readInitialTeacherPage() {
-  try {
-    const raw = localStorage.getItem(TEACHER_PAGE_STORAGE_KEY);
-    if (raw && VALID_TEACHER_PAGES.has(raw)) return raw;
-  } catch {
-  }
-  return "dashboard";
-}
-function resolveRouteFromLocation() {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  const params = new URLSearchParams(window.location.search);
-  if (path === "/admin" || params.get("view") === "admin") {
-    return "admin";
-  }
-  if (path === "/signin" || path === "/login" || params.get("view") === "signin") {
-    return "signin";
-  }
-  return "website";
-}
-const TEACHER_TITLES = {
-  dashboard: "Dashboard",
-  classes: "Classes",
-  assignments: "Assignments",
-  submitted_assignments: "Submitted Assignments",
-  forms: "Forms",
-  announcements: "Announcements",
-  students: "Students",
-  attendance: "Attendance",
-  sessions: "Sessions",
-  notifications: "Notifications",
-  reports: "Analytics",
-  staff: "Staff & Admins",
-  settings: "Settings"
-};
-const STUDENT_TITLES = {
-  dashboard: "Dashboard",
-  assignments: "Assignments",
-  forms: "Forms",
-  results: "Results",
-  profile: "Profile"
-};
-function ShellFallback() {
-  return <div className="min-h-screen bg-[#FFFFFF]" aria-hidden="true" />;
-}
+const ShellFallback = () => <div className="min-h-screen bg-[#FFFFFF]" aria-hidden="true" />;
 function TabFallback() {
   return <div className="space-y-4 animate-pulse" aria-hidden="true">
       <div className="h-24 rounded-xl bg-white border border-[#DCE7F7]" />
@@ -258,7 +193,7 @@ function CampusAppInner() {
     }
   }, [teacherPage]);
   useEffect(() => {
-    if (mode !== "signed_out" && account && (route === "signin" || mode === "preview")) {
+    if (mode !== "signed_out" && account && route !== "reset-password" && (route === "signin" || mode === "preview")) {
       const nextRoute = account.role === "teacher" ? "admin" : "website";
       if (route !== nextRoute) {
         const target = account.role === "teacher" ? "/admin" : "/";
@@ -302,7 +237,7 @@ function CampusAppInner() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
   const navigateRoute = (nextRoute) => {
-    const targetPath = nextRoute === "admin" ? "/admin" : nextRoute === "signin" ? "/signin" : "/";
+    const targetPath = nextRoute === "admin" ? "/admin" : nextRoute === "signin" ? "/signin" : nextRoute === "reset-password" ? "/reset-password" : "/";
     window.history.pushState({}, "", targetPath);
     setActiveShareFormId(null);
     setRoute(nextRoute);
