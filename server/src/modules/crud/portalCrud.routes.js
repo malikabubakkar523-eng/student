@@ -23,7 +23,14 @@ import {
 } from '../../services/mail.service.js';
 
 function getPortalOrigin() {
-  return (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',')[0].trim();
+  const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (process.env.NODE_ENV === 'production') {
+    return origins.find((o) => o.startsWith('https://')) || origins[0];
+  }
+  return origins[0];
 }
 
 async function getBatchStudentEmails(batchName) {
