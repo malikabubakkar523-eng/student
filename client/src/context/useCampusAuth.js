@@ -8,6 +8,13 @@ const SESSION_CACHE_KEY = "smit_edu_session_cache_v1";
 const PREVIEW_2FA_KEY = "smit_edu_preview_2fa_v1";
 const PREVIEW_PW_HIST_KEY = "smit_edu_preview_pw_hist_v1";
 
+function formatTwoFactorError(err, fallback) {
+  if (err?.status === 404 || /Route not found: .*\/auth\/(2fa|sessions)/i.test(String(err?.message || ""))) {
+    return "Your backend server needs to be updated. Push the latest code to GitHub and redeploy the server project (smit-edu-server) on Vercel, then try again.";
+  }
+  return err instanceof Error ? err.message : fallback;
+}
+
 function readCachedAccount() {
   try {
     const raw = localStorage.getItem(SESSION_CACHE_KEY);
@@ -206,7 +213,7 @@ function useCampusAuth(params) {
         return { ok: true };
       } catch (err) {
         sharedLoginThrottle.recordFailure("2fa_login", cleanEmail);
-        return { ok: false, error: err instanceof Error ? err.message : "Invalid 2-Step passcode." };
+        return { ok: false, error: formatTwoFactorError(err, "Invalid 2-Step passcode.") };
       }
     },
     [loadBootstrap, pushToast, setAccount, setDbConnected, setMode]
@@ -228,7 +235,7 @@ function useCampusAuth(params) {
         pushToast("Password updated using 2-Step Verification. Sign in now.", "success");
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : "Could not reset password." };
+        return { ok: false, error: formatTwoFactorError(err, "Could not reset password.") };
       }
     },
     [pushToast]
@@ -385,7 +392,7 @@ function useCampusAuth(params) {
         pushToast("2-Step Verification (16-digit passcode) is now active!", "success");
         return { ok: true, twoFactorEnabled: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : "Could not save 2-Step passcode." };
+        return { ok: false, error: formatTwoFactorError(err, "Could not save 2-Step passcode.") };
       }
     },
     [mode, previewTwoFactor, pushToast, setAccount]
@@ -409,7 +416,7 @@ function useCampusAuth(params) {
         pushToast("2-Step Verification turned off.", "info");
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : "Could not disable 2-Step Verification." };
+        return { ok: false, error: formatTwoFactorError(err, "Could not disable 2-Step Verification.") };
       }
     },
     [mode, pushToast, setAccount]
@@ -423,7 +430,7 @@ function useCampusAuth(params) {
       const data = await campusApi.getSessions();
       return { ok: true, sessions: data.sessions || [], currentSid: data.currentSid || "" };
     } catch (err) {
-      return { ok: false, sessions: [], error: err instanceof Error ? err.message : "Could not load active devices." };
+      return { ok: false, sessions: [], error: formatTwoFactorError(err, "Could not load active devices.") };
     }
   }, [mode, previewSessions]);
 
