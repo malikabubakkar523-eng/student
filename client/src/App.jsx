@@ -138,6 +138,7 @@ function CampusOverlayHost({
 }
 function CampusAppInner() {
   const {
+    authReady,
     account,
     mode,
     assignments,
@@ -302,6 +303,9 @@ function CampusAppInner() {
         <ResetPasswordPage onBackToSignIn={() => navigateRoute("signin")} />
         <CampusOverlayHost onOpenNotification={handleOpenNotification} showPushAlerts={false} showConfirm={false} />
       </Suspense>;
+  }
+  if (!authReady && !account && route !== "reset-password") {
+    return <ShellFallback />;
   }
   if (route === "admin" && (mode === "signed_out" || !account || account.role !== "teacher")) {
     return <Suspense fallback={<ShellFallback />}>

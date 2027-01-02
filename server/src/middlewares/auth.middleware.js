@@ -38,20 +38,29 @@ export async function optionalAuth(req, _res, next) {
 export async function requireAuth(req, _res, next) {
   try {
     const header = req.headers.authorization || '';
-    if (!header.startsWith('Bearer ')) {
+    const bearerToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    const queryToken = typeof req.query?.token === 'string' ? req.query.token.trim() : '';
+    const token = bearerToken || queryToken;
+    if (!token) {
       return next(new AppError('Authentication required.', 401));
     }
-    const token = header.slice(7).trim();
+
     const secret = process.env.JWT_SECRET || 'smit-edu-wma-b5-dev-jwt-secret-change-in-prod';
-    const payload = jwt.verify(token, secret);
+    let payload;
+    try {
+      payload = jwt.verify(token, secret);
+    } catch {
+      return next(new AppError('Invalid or expired session. Please sign in again.', 401));
+    }
+
     const user = await User.findOne({ uid: payload.uid });
     if (!user) {
       return next(new AppError('User account not found.', 401));
     }
     req.user = user;
     return next();
-  } catch {
-    return next(new AppError('Invalid or expired session. Please sign in again.', 401));
+  } catch (err) {
+    return next(err);
   }
 }
 

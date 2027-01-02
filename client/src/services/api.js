@@ -39,7 +39,9 @@ async function apiRequest(path, options = {}) {
   });
   const body = await res.json().catch(() => ({ ok: false, error: "Invalid server response" }));
   if (!res.ok || body?.ok === false) {
-    throw new Error(body?.error || `Request failed (${res.status})`);
+    const err = new Error(body?.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return body.data;
 }
@@ -55,6 +57,7 @@ async function testServerConnection() {
   }
 }
 export {
+  API_BASE,
   BOOTSTRAPPED_ADMIN_EMAIL,
   BOOTSTRAPPED_ADMIN_EMAILS,
   apiRequest,

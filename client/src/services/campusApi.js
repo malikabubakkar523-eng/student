@@ -1,4 +1,4 @@
-import { apiRequest, setAuthToken } from "./api";
+import { API_BASE, apiRequest, setAuthToken } from "./api";
 const campusApi = {
   login: async (email, password) => {
     const data = await apiRequest("/auth/login", {
@@ -39,6 +39,8 @@ const campusApi = {
   }),
   getPublicPortal: () => apiRequest("/portal/public"),
   getBootstrap: () => apiRequest("/portal/bootstrap"),
+  getSyncState: () => apiRequest("/portal/sync-state"),
+  getEventStreamUrl: (token) => `${API_BASE}/portal/events?token=${encodeURIComponent(token || "")}`,
   submitPublicForm: (formId, payload) => apiRequest(`/portal/forms/${encodeURIComponent(formId)}/submit`, {
     method: "POST",
     body: JSON.stringify(payload)

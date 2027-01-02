@@ -37,6 +37,34 @@ function useOverlayState() {
   const dismissPushAlert = useCallback((id) => {
     setPushAlerts((prev) => prev.filter((p) => p.id !== id));
   }, []);
+  const pushNotificationAlert = useCallback((notif) => {
+    if (!notif?.id) return;
+    setPushAlerts((prev) => {
+      if (prev.some((p) => p.id === notif.id)) return prev;
+      return [notif, ...prev].slice(0, 4);
+    });
+    window.setTimeout(() => {
+      setPushAlerts((prev) => prev.filter((p) => p.id !== notif.id));
+    }, 8000);
+    if (
+      typeof window !== "undefined" &&
+      "Notification" in window &&
+      window.Notification.permission === "granted" &&
+      document.hidden
+    ) {
+      try {
+        const nativeNotif = new window.Notification(notif.title || "SMIT Edu Update", {
+          body: notif.message || ""
+        });
+        nativeNotif.onclick = () => {
+          window.focus();
+          clickHandlerRef.current?.(notif);
+          nativeNotif.close();
+        };
+      } catch {
+      }
+    }
+  }, []);
   const requestBrowserPushPermission = useCallback(async () => {
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
     const perm = await window.Notification.requestPermission();
@@ -62,6 +90,7 @@ function useOverlayState() {
     pushAlerts,
     setPushAlerts,
     dismissPushAlert,
+    pushNotificationAlert,
     browserPushStatus,
     requestBrowserPushPermission,
     registerNotificationClickHandler

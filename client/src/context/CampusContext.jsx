@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_SETTINGS } from "../data/seedData";
-import { testServerConnection } from "../services/api";
+import { getAuthToken, testServerConnection } from "../services/api";
 import { campusApi } from "../services/campusApi";
+import { isNotificationVisibleForAccount } from "../utils/academicLogic";
 import {
   ADMIN_AUTOBACKUP_STORAGE_KEY,
   STUDENT_AUTOBACKUP_STORAGE_KEY,
@@ -77,8 +78,27 @@ function CampusProvider({ children }) {
       setDbConnected(false);
     });
   }, [mode]);
-  const loadBootstrap = useCallback(async () => {
-    setDataLoading(true);
+  const syncVersionRef = useRef(0);
+  const syncInFlightRef = useRef(false);
+  const syncQueuedRef = useRef(false);
+  const hasLoadedLiveRef = useRef(false);
+  const seenNotifIdsRef = useRef(new Set());
+  const accountRef = useRef(account);
+  const pushNotifAlertRef = useRef(overlay.pushNotificationAlert);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
+  useEffect(() => {
+    pushNotifAlertRef.current = overlay.pushNotificationAlert;
+  }, [overlay.pushNotificationAlert]);
+  const loadBootstrap = useCallback(async (opts = {}) => {
+    const silent = Boolean(opts?.silent);
+    if (syncInFlightRef.current) {
+      syncQueuedRef.current = true;
+      return;
+    }
+    syncInFlightRef.current = true;
+    if (!silent) setDataLoading(true);
     try {
       const data = await campusApi.getBootstrap();
       setLiveBatches(data.batches);
@@ -93,14 +113,55 @@ function CampusProvider({ children }) {
       setLiveStaffAdmins(data.staffAdmins);
       setLiveAttendance(Array.isArray(data.attendance) ? data.attendance : []);
       if (data.settings) setLiveSettings(data.settings);
+      if (typeof data.syncVersion === "number") {
+        syncVersionRef.current = data.syncVersion;
+      }
+      const incomingNotifs = Array.isArray(data.notifications) ? data.notifications : [];
+      if (hasLoadedLiveRef.current && silent && accountRef.current) {
+        const acct = accountRef.current;
+        const stuProfile = acct.role === "student"
+          ? data.students.find((s) => s.id === acct.studentDocId) ||
+            data.students.find((s) => s.email?.toLowerCase() === acct.email?.toLowerCase()) ||
+            null
+          : null;
+        for (const n of incomingNotifs) {
+          if (!n?.id || seenNotifIdsRef.current.has(n.id) || n.read) continue;
+          const visible = isNotificationVisibleForAccount(n, {
+            role: acct.role,
+            uid: acct.uid,
+            studentProfile: stuProfile,
+            assignments: data.assignments,
+            forms: data.forms,
+            announcements: data.announcements,
+            sessions: data.sessions
+          });
+          if (visible) {
+            pushNotifAlertRef.current?.(n);
+          }
+        }
+      }
+      const nextSeen = new Set(seenNotifIdsRef.current);
+      for (const n of incomingNotifs) {
+        if (n?.id) nextSeen.add(n.id);
+      }
+      seenNotifIdsRef.current = nextSeen;
+      hasLoadedLiveRef.current = true;
       setDbConnected(true);
     } catch {
       setDbConnected(false);
     } finally {
-      setDataLoading(false);
+      syncInFlightRef.current = false;
+      if (!silent) setDataLoading(false);
+      if (syncQueuedRef.current) {
+        syncQueuedRef.current = false;
+        void loadBootstrap({ silent: true });
+      }
     }
   }, []);
   const resetLiveStore = useCallback(() => {
+    syncVersionRef.current = 0;
+    hasLoadedLiveRef.current = false;
+    seenNotifIdsRef.current = new Set();
     setLiveBatches([]);
     setLiveStudents([]);
     setLiveAssignments([]);
@@ -228,6 +289,79 @@ function CampusProvider({ children }) {
     pushToast: overlay.pushToast,
     requestConfirm: overlay.requestConfirm
   });
+  useEffect(() => {
+    if (mode !== "live" || !account?.uid) return;
+    let disposed = false;
+    let sseSource = null;
+    let sseErrorCount = 0;
+    const checkSyncVersion = async () => {
+      if (disposed || document.hidden || (typeof navigator !== "undefined" && !navigator.onLine)) return;
+      try {
+        const state = await campusApi.getSyncState();
+        if (disposed) return;
+        const remoteVersion = typeof state?.version === "number" ? state.version : 0;
+        if (!hasLoadedLiveRef.current || remoteVersion !== syncVersionRef.current) {
+          await loadBootstrap({ silent: true });
+        }
+      } catch {
+      }
+    };
+    let channel = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel("smit_edu_realtime_v1");
+        channel.onmessage = () => {
+          if (!disposed) void loadBootstrap({ silent: true });
+        };
+      } catch {
+      }
+    }
+    const token = getAuthToken();
+    if (token && typeof EventSource !== "undefined") {
+      try {
+        sseSource = new EventSource(campusApi.getEventStreamUrl(token));
+        sseSource.addEventListener("portal-update", () => {
+          sseErrorCount = 0;
+          if (!disposed) void loadBootstrap({ silent: true });
+        });
+        sseSource.addEventListener("connected", () => {
+          sseErrorCount = 0;
+        });
+        sseSource.onerror = () => {
+          sseErrorCount += 1;
+          if (sseErrorCount >= 2 && sseSource) {
+            sseSource.close();
+            sseSource = null;
+          }
+        };
+      } catch {
+      }
+    }
+    const intervalId = window.setInterval(() => {
+      void checkSyncVersion();
+    }, 2500);
+    const onVisibility = () => {
+      if (!document.hidden) void checkSyncVersion();
+    };
+    const onFocus = () => {
+      void checkSyncVersion();
+    };
+    const onOnline = () => {
+      void loadBootstrap({ silent: true });
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+    return () => {
+      disposed = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+      if (sseSource) sseSource.close();
+      if (channel) channel.close();
+    };
+  }, [account?.uid, loadBootstrap, mode]);
   const retryConnection = useCallback(async () => {
     const ok = await testServerConnection();
     setDbConnected(ok);

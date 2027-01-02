@@ -3,6 +3,18 @@ import { campusApi } from "../services/campusApi";
 import { makeId } from "./useOverlayState";
 import { defaultPreviewState } from "./usePreviewState";
 
+const REALTIME_CHANNEL_NAME = "smit_edu_realtime_v1";
+
+function broadcastPortalChange(resource, action = "upsert", id = "") {
+  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") return;
+  try {
+    const channel = new BroadcastChannel(REALTIME_CHANNEL_NAME);
+    channel.postMessage({ resource, action, id: String(id || ""), ts: Date.now() });
+    channel.close();
+  } catch {
+  }
+}
+
 export function useCampusActions(p) {
   const {
     mode,
@@ -31,7 +43,14 @@ export function useCampusActions(p) {
       };
       if (isLive) {
         const saved = await campusApi.upsert("notifications", notif).catch(() => null);
-        if (saved) applyLiveSlice("notifications", (prev) => [saved, ...prev]);
+        if (saved) {
+          applyLiveSlice("notifications", (prev) =>
+            prev.some((x) => x.id === saved.id)
+              ? prev.map((x) => (x.id === saved.id ? saved : x))
+              : [saved, ...prev]
+          );
+          broadcastPortalChange("notifications", "upsert", saved.id);
+        }
       } else {
         setPreviewStore((prev) => ({ ...prev, notifications: [notif, ...prev.notifications] }));
       }
@@ -47,6 +66,7 @@ export function useCampusActions(p) {
           const exists = list.some((x) => x.id === saved.id);
           return exists ? list.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...list];
         });
+        broadcastPortalChange(resource, "upsert", saved.id);
       } else {
         setPreviewStore((prev) => {
           const list = prev[storeKey];
@@ -73,6 +93,7 @@ export function useCampusActions(p) {
       if (isLive) {
         await campusApi.remove(resource, id);
         applyLiveSlice(storeKey, (list) => list.filter((x) => x.id !== id));
+        broadcastPortalChange(resource, "delete", id);
       } else {
         setPreviewStore((prev) => ({
           ...prev,
@@ -106,6 +127,7 @@ export function useCampusActions(p) {
       if (isLive) {
         await campusApi.remove("batches", id);
         applyLiveSlice("batches", (list) => list.filter((b) => b.id !== id));
+        broadcastPortalChange("batches", "delete", id);
       } else {
         setPreviewStore((prev) => ({ ...prev, batches: prev.batches.filter((b) => b.id !== id) }));
       }
@@ -161,6 +183,7 @@ export function useCampusActions(p) {
       if (isLive) {
         await Promise.all(ids.map((id) => campusApi.remove("students", id)));
         applyLiveSlice("students", (list) => list.filter((s) => !ids.includes(s.id)));
+        broadcastPortalChange("students", "delete", ids.join(","));
       } else {
         setPreviewStore((prev) => ({
           ...prev,
@@ -314,7 +337,14 @@ export function useCampusActions(p) {
     async (response) => {
       if (isLive) {
         const saved = await campusApi.submitPublicForm(response.formId, response);
-        if (account) applyLiveSlice("formResponses", (prev) => [saved, ...prev]);
+        if (account) {
+          applyLiveSlice("formResponses", (prev) =>
+            prev.some((x) => x.id === saved.id)
+              ? prev.map((x) => (x.id === saved.id ? saved : x))
+              : [saved, ...prev]
+          );
+        }
+        broadcastPortalChange("form-responses", "upsert", saved.id);
       } else {
         setPreviewStore((prev) => ({ ...prev, formResponses: [response, ...prev.formResponses] }));
       }
@@ -370,6 +400,7 @@ export function useCampusActions(p) {
       if (isLive) {
         const saved = await campusApi.saveSettings(updated);
         if (saved) applyLiveSlice("settings", () => saved);
+        broadcastPortalChange("settings", "upsert", "global");
       } else {
         setPreviewStore((prev) => ({ ...prev, settings: updated }));
       }
@@ -396,6 +427,7 @@ export function useCampusActions(p) {
       if (isLive) {
         await campusApi.restoreBackup(backup.data);
         await loadBootstrap();
+        broadcastPortalChange("portal", "restore", "backup");
       } else {
         setPreviewStore((prev) => ({ ...prev, ...backup.data }));
       }
@@ -438,6 +470,7 @@ export function useCampusActions(p) {
           for (const s of saved) map.set(`${s.studentId}::${s.attendanceDate}`, s);
           return Array.from(map.values());
         });
+        broadcastPortalChange("attendance", "bulk", String(saved.length));
       } else {
         setPreviewStore((prev) => {
           const current = prev.attendance || [];

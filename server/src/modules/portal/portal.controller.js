@@ -14,6 +14,24 @@ import { Submission } from '../../models/Submission.model.js';
 import { AppError } from '../../utils/AppError.js';
 import { sendSuccess } from '../../utils/responseHandler.js';
 import { makeId } from '../crud/crudFactory.js';
+import {
+  emitPortalChange,
+  getPortalSyncState,
+  subscribeSseClient,
+} from '../../services/realtime.service.js';
+
+export async function getSyncStateHandler(_req, res, next) {
+  try {
+    const state = await getPortalSyncState();
+    return sendSuccess(res, state);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export function streamPortalEvents(req, res) {
+  subscribeSseClient(req, res);
+}
 
 export async function getPublicPortalData(_req, res, next) {
   try {
@@ -45,6 +63,19 @@ export async function getPublicPortalData(_req, res, next) {
 export async function getBootstrapPortalData(req, res, next) {
   try {
     const isTeacher = req.user.role === 'teacher';
+    const studentLookup = !isTeacher
+      ? req.user.studentDocId
+        ? await Student.find({ $or: [{ id: req.user.studentDocId }, { email: req.user.email }] })
+        : await Student.find({ email: req.user.email })
+      : null;
+    const studentIds = !isTeacher
+      ? Array.from(
+          new Set([
+            ...(req.user.studentDocId ? [req.user.studentDocId] : []),
+            ...(studentLookup || []).map((s) => s.id).filter(Boolean),
+          ])
+        )
+      : [];
     const [
       batches,
       students,
@@ -58,11 +89,19 @@ export async function getBootstrapPortalData(req, res, next) {
       staffAdmins,
       attendance,
       settingsDoc,
+      syncState,
     ] = await Promise.all([
       Batch.find({}),
-      isTeacher ? Student.find({}) : Student.find({ email: req.user.email }),
+      isTeacher ? Student.find({}) : Promise.resolve(studentLookup || []),
       isTeacher ? Assignment.find({}) : Assignment.find({ status: 'published' }),
-      isTeacher ? Submission.find({}) : Submission.find({ studentUid: req.user.uid }),
+      isTeacher
+        ? Submission.find({})
+        : Submission.find({
+            $or: [
+              { studentUid: req.user.uid },
+              ...(studentIds.length > 0 ? [{ studentId: { $in: studentIds } }] : []),
+            ],
+          }),
       isTeacher ? Announcement.find({}) : Announcement.find({ status: 'published' }),
       isTeacher ? Form.find({}) : Form.find({ status: 'published' }),
       isTeacher ? FormResponse.find({}) : FormResponse.find({ respondentEmail: req.user.email }),
@@ -73,11 +112,12 @@ export async function getBootstrapPortalData(req, res, next) {
         ? Attendance.find({})
         : Attendance.find({
             $or: [
-              ...(req.user.studentDocId ? [{ studentId: req.user.studentDocId }] : []),
+              ...(studentIds.length > 0 ? [{ studentId: { $in: studentIds } }] : []),
               { studentEmail: req.user.email },
             ],
           }),
       Settings.findOne({ key: 'global' }),
+      getPortalSyncState(),
     ]);
 
     return sendSuccess(res, {
@@ -93,6 +133,7 @@ export async function getBootstrapPortalData(req, res, next) {
       staffAdmins: staffAdmins.map((d) => d.toJSON()),
       attendance: attendance.map((d) => d.toJSON()),
       settings: settingsDoc ? settingsDoc.toJSON() : null,
+      syncVersion: syncState.version,
     });
   } catch (err) {
     return next(err);
@@ -119,6 +160,7 @@ export async function submitPublicForm(req, res, next) {
     };
 
     const saved = await FormResponse.create(payload);
+    await emitPortalChange({ resource: 'form-responses', action: 'upsert', id: saved.id });
     return sendSuccess(res, saved.toJSON(), 201);
   } catch (err) {
     return next(err);
@@ -177,6 +219,7 @@ export async function restorePortalBackup(req, res, next) {
       );
     }
 
+    await emitPortalChange({ resource: 'portal', action: 'restore', id: 'backup' });
     return sendSuccess(res, { restored: true });
   } catch (err) {
     return next(err);

@@ -17,6 +17,7 @@ import { AppError } from '../../utils/AppError.js';
 import { resolveRequestPortalOrigin } from '../../utils/requestOrigin.js';
 import { sendSuccess } from '../../utils/responseHandler.js';
 import { createCrudHandlers, makeId } from './crudFactory.js';
+import { emitPortalChange } from '../../services/realtime.service.js';
 import {
   isSmtpConfigured,
   sendAnnouncementEmail,
@@ -77,7 +78,7 @@ function pickFields(source, allowlist) {
 }
 
 function mountTeacherResource(path, Model, prefix, opts = {}) {
-  const h = createCrudHandlers(Model, prefix);
+  const h = createCrudHandlers(Model, prefix, path.replace(/^\//, ''));
   if (opts.teacherOnlyRead) {
     router.get(path, requireAuth, requireTeacher, h.list);
   } else {
@@ -93,7 +94,7 @@ mountTeacherResource('/forms', Form, 'frm');
 mountTeacherResource('/sessions', Session, 'ses');
 
 // Staff Admins: full CRUD with User display/cleanup sync
-const staffCrud = createCrudHandlers(StaffAdmin, 'staff');
+const staffCrud = createCrudHandlers(StaffAdmin, 'staff', 'staff-admins');
 router.get('/staff-admins', requireAuth, requireTeacher, staffCrud.list);
 router.post('/staff-admins', requireAuth, requireTeacher, staffCrud.upsert);
 router.put('/staff-admins/:id', requireAuth, requireTeacher, async (req, res, next) => {
@@ -110,6 +111,7 @@ router.put('/staff-admins/:id', requireAuth, requireTeacher, async (req, res, ne
         { $set: { displayName: saved.fullName, updatedAt: new Date().toISOString() } }
       );
     }
+    await emitPortalChange({ resource: 'staff-admins', action: 'upsert', id });
     return sendSuccess(res, saved.toJSON());
   } catch (err) {
     return next(err);
@@ -122,6 +124,7 @@ router.delete('/staff-admins/:id', requireAuth, requireTeacher, async (req, res,
     if (!deleted.isOwner) {
       await User.findOneAndDelete({ email: deleted.email, role: 'teacher' });
     }
+    await emitPortalChange({ resource: 'staff-admins', action: 'delete', id: req.params.id });
     return sendSuccess(res, { id: req.params.id, deleted: true });
   } catch (err) {
     return next(err);
@@ -129,7 +132,7 @@ router.delete('/staff-admins/:id', requireAuth, requireTeacher, async (req, res,
 });
 
 // Announcements: email active batch students when transitioning to published
-const announcementCrud = createCrudHandlers(Announcement, 'ann');
+const announcementCrud = createCrudHandlers(Announcement, 'ann', 'announcements');
 router.get('/announcements', requireAuth, announcementCrud.list);
 const upsertAnnouncementWithMail = async (req, res, next) => {
   try {
@@ -153,6 +156,7 @@ const upsertAnnouncementWithMail = async (req, res, next) => {
         )
         .catch(() => {});
     }
+    await emitPortalChange({ resource: 'announcements', action: 'upsert', id });
     return sendSuccess(res, saved.toJSON());
   } catch (err) {
     return next(err);
@@ -163,7 +167,7 @@ router.put('/announcements/:id', requireAuth, requireTeacher, upsertAnnouncement
 router.delete('/announcements/:id', requireAuth, requireTeacher, announcementCrud.remove);
 
 // Assignments: students only see published assignments
-const assignmentCrud = createCrudHandlers(Assignment, 'asg');
+const assignmentCrud = createCrudHandlers(Assignment, 'asg', 'assignments');
 router.get('/assignments', requireAuth, async (req, res, next) => {
   try {
     const filter = req.user.role === 'teacher' ? {} : { status: 'published' };
@@ -195,6 +199,7 @@ const upsertAssignmentWithMail = async (req, res, next) => {
         )
         .catch(() => {});
     }
+    await emitPortalChange({ resource: 'assignments', action: 'upsert', id });
     return sendSuccess(res, saved.toJSON());
   } catch (err) {
     return next(err);
@@ -205,7 +210,7 @@ router.put('/assignments/:id', requireAuth, requireTeacher, upsertAssignmentWith
 router.delete('/assignments/:id', requireAuth, requireTeacher, assignmentCrud.remove);
 
 // Form responses: teachers see all; students see only their own
-const formRespCrud = createCrudHandlers(FormResponse, 'fresp');
+const formRespCrud = createCrudHandlers(FormResponse, 'fresp', 'form-responses');
 router.get('/form-responses', requireAuth, async (req, res, next) => {
   try {
     const filter = req.user.role === 'teacher' ? {} : { respondentEmail: req.user.email };
@@ -220,7 +225,7 @@ router.put('/form-responses/:id', requireAuth, requireTeacher, formRespCrud.upse
 router.delete('/form-responses/:id', requireAuth, requireTeacher, formRespCrud.remove);
 
 // Students: teachers see/manage all; students see/update only their own non-cohort fields
-const studentCrud = createCrudHandlers(Student, 'stu');
+const studentCrud = createCrudHandlers(Student, 'stu', 'students');
 router.get('/students', requireAuth, async (req, res, next) => {
   try {
     const filter = req.user.role === 'teacher' ? {} : { email: req.user.email };
@@ -236,6 +241,7 @@ router.delete('/students/:id', requireAuth, requireTeacher, async (req, res, nex
     const deleted = await Student.findOneAndDelete({ id: req.params.id });
     if (!deleted) return next(new AppError('Student not found.', 404));
     await User.findOneAndDelete({ email: deleted.email, role: 'student' });
+    await emitPortalChange({ resource: 'students', action: 'delete', id: req.params.id });
     return sendSuccess(res, { id: req.params.id, deleted: true });
   } catch (err) {
     return next(err);
@@ -254,6 +260,7 @@ router.put('/students/:id', requireAuth, async (req, res, next) => {
         { $set: safePatch },
         { new: true }
       );
+      await emitPortalChange({ resource: 'students', action: 'upsert', id: req.params.id });
       return sendSuccess(res, updated.toJSON());
     }
     const payload = { ...req.body, id: req.params.id };
@@ -261,6 +268,7 @@ router.put('/students/:id', requireAuth, async (req, res, next) => {
       new: true,
       upsert: true,
     });
+    await emitPortalChange({ resource: 'students', action: 'upsert', id: req.params.id });
     return sendSuccess(res, updated.toJSON());
   } catch (err) {
     return next(err);
@@ -270,7 +278,18 @@ router.put('/students/:id', requireAuth, async (req, res, next) => {
 // Submissions: teachers manage all; students can only create/update their own pending submissions
 router.get('/submissions', requireAuth, async (req, res, next) => {
   try {
-    const filter = req.user.role === 'teacher' ? {} : { studentUid: req.user.uid };
+    let filter = {};
+    if (req.user.role !== 'teacher') {
+      const stuDoc = req.user.studentDocId
+        ? { id: req.user.studentDocId }
+        : await Student.findOne({ email: req.user.email }).select('id').lean();
+      filter = {
+        $or: [
+          { studentUid: req.user.uid },
+          ...(stuDoc?.id ? [{ studentId: stuDoc.id }] : []),
+        ],
+      };
+    }
     const docs = await Submission.find(filter);
     return sendSuccess(res, docs.map((d) => d.toJSON()));
   } catch (err) {
@@ -303,6 +322,7 @@ const upsertSubmission = async (req, res, next) => {
         checked: false,
       };
       const saved = await Submission.findOneAndUpdate({ id }, safePayload, { new: true, upsert: true });
+      await emitPortalChange({ resource: 'submissions', action: 'upsert', id });
       return sendSuccess(res, saved.toJSON());
     }
 
@@ -332,6 +352,7 @@ const upsertSubmission = async (req, res, next) => {
         })
         .catch(() => {});
     }
+    await emitPortalChange({ resource: 'submissions', action: 'upsert', id });
     return sendSuccess(res, saved.toJSON());
   } catch (err) {
     return next(err);
@@ -342,6 +363,7 @@ router.put('/submissions/:id', requireAuth, upsertSubmission);
 router.delete('/submissions/:id', requireAuth, requireTeacher, async (req, res, next) => {
   try {
     await Submission.findOneAndDelete({ id: req.params.id });
+    await emitPortalChange({ resource: 'submissions', action: 'delete', id: req.params.id });
     return sendSuccess(res, { id: req.params.id, deleted: true });
   } catch (err) {
     return next(err);
@@ -379,6 +401,7 @@ const upsertNotification = async (req, res, next) => {
         { $set: { read: Boolean(req.body?.read) } },
         { new: true }
       );
+      await emitPortalChange({ resource: 'notifications', action: 'upsert', id });
       return sendSuccess(res, updated.toJSON());
     }
     const doc = await Notification.findOneAndUpdate(
@@ -386,6 +409,7 @@ const upsertNotification = async (req, res, next) => {
       { ...req.body, id },
       { new: true, upsert: true }
     );
+    await emitPortalChange({ resource: 'notifications', action: 'upsert', id });
     return sendSuccess(res, doc.toJSON());
   } catch (err) {
     return next(err);
@@ -396,6 +420,7 @@ router.put('/notifications/:id', requireAuth, upsertNotification);
 router.delete('/notifications/:id', requireAuth, requireTeacher, async (req, res, next) => {
   try {
     await Notification.findOneAndDelete({ id: req.params.id });
+    await emitPortalChange({ resource: 'notifications', action: 'delete', id: req.params.id });
     return sendSuccess(res, { id: req.params.id, deleted: true });
   } catch (err) {
     return next(err);
@@ -448,6 +473,7 @@ router.post('/attendance/bulk', requireAuth, requireTeacher, async (req, res, ne
       );
       savedList.push(doc.toJSON());
     }
+    await emitPortalChange({ resource: 'attendance', action: 'bulk', id: String(savedList.length) });
     return sendSuccess(res, savedList);
   } catch (err) {
     return next(err);
@@ -456,6 +482,7 @@ router.post('/attendance/bulk', requireAuth, requireTeacher, async (req, res, ne
 router.delete('/attendance/:id', requireAuth, requireTeacher, async (req, res, next) => {
   try {
     await Attendance.findOneAndDelete({ id: req.params.id });
+    await emitPortalChange({ resource: 'attendance', action: 'delete', id: req.params.id });
     return sendSuccess(res, { id: req.params.id, deleted: true });
   } catch (err) {
     return next(err);
@@ -478,6 +505,7 @@ router.put('/settings', requireAuth, requireTeacher, async (req, res, next) => {
       { ...req.body, key: 'global', updatedAt: new Date().toISOString() },
       { new: true, upsert: true }
     );
+    await emitPortalChange({ resource: 'settings', action: 'upsert', id: 'global' });
     return sendSuccess(res, doc.toJSON());
   } catch (err) {
     return next(err);

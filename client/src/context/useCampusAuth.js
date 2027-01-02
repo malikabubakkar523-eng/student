@@ -4,6 +4,26 @@ import { campusApi } from "../services/campusApi";
 import { logSecurityEvent, redactEmail, sharedLoginThrottle, validatePasswordStrength } from "../utils/security";
 import { makeId } from "./useOverlayState";
 const SESSION_CACHE_KEY = "smit_edu_session_cache_v1";
+function readCachedAccount() {
+  try {
+    const raw = localStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && parsed.uid ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+function writeCachedAccount(acct) {
+  try {
+    if (acct) {
+      localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(acct));
+    } else {
+      localStorage.removeItem(SESSION_CACHE_KEY);
+    }
+  } catch {
+  }
+}
 function useCampusAuth(params) {
   const {
     setMode,
@@ -26,20 +46,36 @@ function useCampusAuth(params) {
     let active = true;
     const token = getAuthToken();
     if (!token) {
+      writeCachedAccount(null);
       setAuthReady(true);
       return;
     }
+    const cached = readCachedAccount();
+    if (cached) {
+      setAccount(cached);
+      setMode("live");
+    }
     campusApi.getMe().then(async ({ account: me }) => {
       if (!active) return;
+      writeCachedAccount(me);
       setAccount(me);
-      setMode("firebase");
+      setMode("live");
       setDbConnected(true);
       await loadBootstrap();
-    }).catch(() => {
+    }).catch((err) => {
       if (!active) return;
-      setAuthToken(null);
-      setAccount(null);
-      setMode("signed_out");
+      if (err?.status === 401) {
+        setAuthToken(null);
+        writeCachedAccount(null);
+        setAccount(null);
+        setMode("signed_out");
+      } else {
+        setDbConnected(false);
+        if (cached) {
+          setAccount(cached);
+          setMode("live");
+        }
+      }
     }).finally(() => {
       if (active) setAuthReady(true);
     });
@@ -57,6 +93,7 @@ function useCampusAuth(params) {
       try {
         const { account: me } = await campusApi.login(cleanEmail, password);
         sharedLoginThrottle.recordSuccess("student", cleanEmail);
+        writeCachedAccount(me);
         setAccount(me);
         setMode("live");
         setDbConnected(true);
@@ -82,6 +119,7 @@ function useCampusAuth(params) {
       try {
         const { account: me } = await campusApi.adminLogin(cleanEmail, password);
         sharedLoginThrottle.recordSuccess("admin", cleanEmail);
+        writeCachedAccount(me);
         setAccount(me);
         setMode("live");
         setDbConnected(true);
@@ -300,10 +338,7 @@ function useCampusAuth(params) {
   );
   const logout = useCallback(async () => {
     setAuthToken(null);
-    try {
-      localStorage.removeItem(SESSION_CACHE_KEY);
-    } catch {
-    }
+    writeCachedAccount(null);
     setAccount(null);
     setMode("signed_out");
     resetLiveStore();
