@@ -23,7 +23,10 @@ function PortalStepPreview({
   publishedAssignments,
   submissions,
   publishedForms,
-  submissionRate
+  submissionRate,
+  assignmentsCount,
+  submissionsCount,
+  gradedCount
 }) {
   const sampleStudent = students[0];
   const sampleGraded = submissions.find((s) => typeof s.marks === "number") || submissions[0];
@@ -104,13 +107,13 @@ function PortalStepPreview({
                   <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#DCE7F7]">
                     <div className="font-mono text-[9.5px] text-[#526F99]">Assigned</div>
                     <div className="font-display text-[16px] font-bold text-[#0F274A] tabular-nums">
-                      {publishedAssignments.length}
+                      {assignmentsCount ?? publishedAssignments.length}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#DCE7F7]">
                     <div className="font-mono text-[9.5px] text-[#526F99]">Class Subs</div>
                     <div className="font-display text-[16px] font-bold text-[#1D4ED8] tabular-nums">
-                      {submissions.length}
+                      {submissionsCount ?? submissions.length}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-lg bg-[#FFFFFF] border border-[#DCE7F7]">
@@ -136,7 +139,7 @@ function PortalStepPreview({
         {stepKey === "assignments" && <div className="rounded-xl bg-white border border-[#DCE7F7] overflow-hidden shadow-xs">
             <div className="px-4 py-2.5 bg-[#FFFFFF] border-b border-[#E5EEFA] flex items-center justify-between">
               <span className="text-[12px] font-bold text-[#0F274A]">
-                My Assignments ({publishedAssignments.length})
+                My Assignments ({assignmentsCount ?? publishedAssignments.length})
               </span>
               <span className="font-mono text-[10px] text-[#1D4ED8]">
                 GitHub + Live Website
@@ -251,9 +254,14 @@ function PortalStepPreview({
   })()}
             </div>
 
-            <div className="p-3 rounded-lg bg-[#FFFFFF] border border-[#DCE7F7] text-[11.5px] leading-relaxed text-[#476285]">
-              <span className="font-semibold text-[#0F274A]">{instructorName}:</span>{" "}
-              “{sampleGraded?.feedback || "Exceptional polish and clear architecture. Ready for the final demo."}”
+            <div className="p-3 rounded-lg bg-[#FFFFFF] border border-[#DCE7F7] text-[11.5px] leading-relaxed text-[#476285] flex items-center justify-between gap-2">
+              <span className="truncate">
+                <span className="font-semibold text-[#0F274A]">{instructorName}:</span>{" "}
+                “{sampleGraded?.feedback || "Exceptional polish and clear architecture. Ready for the final demo."}”
+              </span>
+              {typeof gradedCount === "number" && <span className="font-mono text-[10px] font-semibold text-[#1D4ED8] shrink-0 tabular-nums">
+                {gradedCount} graded
+              </span>}
             </div>
           </div>}
 

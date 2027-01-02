@@ -142,6 +142,8 @@ function LandingWebsite({
 }) {
   const {
     mode,
+    dbConnected,
+    publicStats,
     batches,
     students,
     assignments,
@@ -149,7 +151,8 @@ function LandingWebsite({
     announcements,
     forms,
     formResponses,
-    sessions
+    sessions,
+    settings
   } = useCampus();
   const rootRef = useRef(null);
   const modulePreviewRef = useRef(null);
@@ -159,10 +162,10 @@ function LandingWebsite({
   const [activeNavHref, setActiveNavHref] = useState("#home");
   const [scrolledHeader, setScrolledHeader] = useState(false);
   const [activeModuleIndex, setActiveModuleIndex] = useState(0);
-  const activeBatch = batches[0];
-  const batchName = activeBatch?.name || "All Batches";
-  const instructorName = activeBatch?.instructorName || "Instructor";
-  const courseName = activeBatch?.course || "Web & Mobile App Development";
+  const activeBatch = batches.length === 1 ? batches[0] : null;
+  const batchName = batches.length > 1 ? "All Batches" : batches[0]?.name || "All Batches";
+  const instructorName = activeBatch?.instructorName || batches[0]?.instructorName || "Instructor";
+  const academicTerm = activeBatch?.term || settings?.academicTerm || "2026\u20132027";
   const metrics = useMemo(
     () => computeDashboardMetrics(students, assignments, submissions, forms, formResponses, sessions, "all"),
     [students, assignments, submissions, forms, formResponses, sessions]
@@ -175,14 +178,75 @@ function LandingWebsite({
     () => forms.filter((f) => f.status === "published"),
     [forms]
   );
-  const publishedAnnouncements = useMemo(
-    () => announcements.filter((a) => a.status === "published").slice(0, 3),
+  const publishedAnnouncementsAll = useMemo(
+    () => announcements.filter((a) => a.status === "published"),
     [announcements]
+  );
+  const publishedAnnouncements = useMemo(
+    () => publishedAnnouncementsAll.slice(0, 3),
+    [publishedAnnouncementsAll]
   );
   const gradedCount = useMemo(
     () => submissions.filter((s) => typeof s.marks === "number").length,
     [submissions]
   );
+  const hasLivePublicStats = mode === "signed_out" && dbConnected === true && Boolean(publicStats);
+  const totalStudentsCount = mode === "live"
+    ? students.length
+    : hasLivePublicStats
+      ? Number(publicStats.studentsCount) || 0
+      : students.length;
+  const activeAssignmentsCount = mode === "live"
+    ? publishedAssignments.length
+    : hasLivePublicStats && typeof publicStats.assignmentsCount === "number"
+      ? publicStats.assignmentsCount
+      : publishedAssignments.length;
+  const totalSubmissionsCount = mode === "live"
+    ? metrics.totalSubmissions
+    : hasLivePublicStats
+      ? Number(publicStats.submissionsCount) || 0
+      : metrics.totalSubmissions;
+  const overallSubmissionRate = mode === "live"
+    ? metrics.submissionRate
+    : hasLivePublicStats && typeof publicStats.submissionRate === "number"
+      ? publicStats.submissionRate
+      : metrics.submissionRate;
+  const overallSubmissionSplit = useMemo(
+    () => mode === "live"
+      ? metrics.submissionSplit
+      : hasLivePublicStats && Array.isArray(publicStats.submissionSplit)
+        ? publicStats.submissionSplit
+        : metrics.submissionSplit,
+    [hasLivePublicStats, metrics.submissionSplit, mode, publicStats]
+  );
+  const overallMonthlyActivity = useMemo(
+    () => mode === "live"
+      ? metrics.monthlyActivity
+      : hasLivePublicStats && Array.isArray(publicStats.monthlyActivity)
+        ? publicStats.monthlyActivity
+        : metrics.monthlyActivity,
+    [hasLivePublicStats, metrics.monthlyActivity, mode, publicStats]
+  );
+  const overallGradedCount = mode === "live"
+    ? gradedCount
+    : hasLivePublicStats && typeof publicStats.gradedCount === "number"
+      ? publicStats.gradedCount
+      : gradedCount;
+  const overallFormsResponses = mode === "live"
+    ? metrics.formsResponses
+    : hasLivePublicStats && typeof publicStats.formsResponsesCount === "number"
+      ? publicStats.formsResponsesCount
+      : metrics.formsResponses;
+  const publishedAnnouncementsCount = mode === "live"
+    ? publishedAnnouncementsAll.length
+    : hasLivePublicStats && typeof publicStats.announcementsCount === "number"
+      ? publicStats.announcementsCount
+      : publishedAnnouncementsAll.length;
+  const activeBatchesCount = mode === "live"
+    ? batches.length
+    : hasLivePublicStats && typeof publicStats.batchesCount === "number"
+      ? publicStats.batchesCount
+      : batches.length;
   const studentPortalItems = useMemo(
     () => [
       {
@@ -197,7 +261,7 @@ function LandingWebsite({
           "Direct click-through navigation to any new brief or notice"
         ],
         metricLabel: "Published Notices",
-        metricValue: String(publishedAnnouncements.length),
+        metricValue: String(publishedAnnouncementsCount),
         icon: LayoutDashboard
       },
       {
@@ -212,7 +276,7 @@ function LandingWebsite({
           "Preserved version history across every resubmission"
         ],
         metricLabel: "Active Assignments",
-        metricValue: String(publishedAssignments.length),
+        metricValue: String(activeAssignmentsCount),
         icon: ClipboardList
       },
       {
@@ -242,7 +306,7 @@ function LandingWebsite({
           "Complete evaluation history preserved across All Cohorts"
         ],
         metricLabel: "Evaluated Work",
-        metricValue: String(gradedCount),
+        metricValue: String(overallGradedCount),
         icon: Award
       },
       {
@@ -257,47 +321,55 @@ function LandingWebsite({
           "Self-service profile photo & contact updates anytime"
         ],
         metricLabel: "Registered Learners",
-        metricValue: String(students.length),
+        metricValue: String(totalStudentsCount),
         icon: IdCard
       }
     ],
     [
-      gradedCount,
-      publishedAnnouncements.length,
-      publishedAssignments.length,
+      activeAssignmentsCount,
+      overallGradedCount,
+      publishedAnnouncementsCount,
       publishedForms.length,
-      students.length
+      totalStudentsCount
     ]
   );
   const selectedModule = studentPortalItems[activeModuleIndex];
   const liveTelemetry = useMemo(
     () => [
       {
-        value: students.length,
+        value: totalStudentsCount,
         suffix: "",
         label: "Registered Students",
-        detail: `Active roster in ${batchName}`
+        detail: activeBatchesCount > 1 ? `Across ${activeBatchesCount} active batches` : `Active roster in ${batchName}`
       },
       {
-        value: submissions.length,
+        value: totalSubmissionsCount,
         suffix: "",
         label: "Total Submissions",
         detail: "Projects & revisions logged"
       },
       {
-        value: publishedAssignments.length,
+        value: activeAssignmentsCount,
         suffix: "",
         label: "Active Assignments",
-        detail: `Assigned by ${instructorName}`
+        detail: activeBatchesCount > 1 ? "Published across all batches" : `Assigned by ${instructorName}`
       },
       {
-        value: metrics.submissionRate,
+        value: overallSubmissionRate,
         suffix: "%",
         label: "Submission Rate",
         detail: "Across published work"
       }
     ],
-    [batchName, instructorName, metrics.submissionRate, publishedAssignments.length, students.length, submissions.length]
+    [
+      activeAssignmentsCount,
+      activeBatchesCount,
+      batchName,
+      instructorName,
+      overallSubmissionRate,
+      totalStudentsCount,
+      totalSubmissionsCount
+    ]
   );
   useEffect(() => {
     const onScroll = () => {
@@ -390,12 +462,12 @@ function LandingWebsite({
     }
   };
   const maxMonthlyCount = useMemo(
-    () => Math.max(1, ...metrics.monthlyActivity.map((m) => m.submissions + m.assignments)),
-    [metrics.monthlyActivity]
+    () => Math.max(1, ...overallMonthlyActivity.map((m) => m.submissions + m.assignments)),
+    [overallMonthlyActivity]
   );
   const totalSplitCount = useMemo(
-    () => Math.max(1, metrics.submissionSplit.reduce((acc, s) => acc + s.value, 0)),
-    [metrics.submissionSplit]
+    () => Math.max(1, overallSubmissionSplit.reduce((acc, s) => acc + s.value, 0)),
+    [overallSubmissionSplit]
   );
   return <div
     ref={rootRef}
@@ -701,7 +773,7 @@ function LandingWebsite({
               {batchName} · Live Portal Figures
             </span>
             <span>
-              {mode === "live" ? "Synced live from MongoDB" : "Synced directly from registered portal data"}
+              {dbConnected ? "Synced live from Admin Portal" : "Preview sample figures"}
             </span>
           </div>
 
@@ -787,11 +859,11 @@ function LandingWebsite({
               </div>
               <div>
                 <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#526F99]">Academic Term</div>
-                <div className="mt-1 font-bold text-[#0F274A]">{activeBatch?.term || "2026\u20132027"}</div>
+                <div className="mt-1 font-bold text-[#0F274A]">{academicTerm}</div>
               </div>
               <div>
                 <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#526F99]">Registered</div>
-                <div className="mt-1 font-bold text-[#1D4ED8] tabular-nums">{students.length} Students</div>
+                <div className="mt-1 font-bold text-[#1D4ED8] tabular-nums">{totalStudentsCount} Students</div>
               </div>
             </div>
           </div>
@@ -895,7 +967,10 @@ function LandingWebsite({
     publishedAssignments={publishedAssignments}
     submissions={submissions}
     publishedForms={publishedForms}
-    submissionRate={metrics.submissionRate}
+    submissionRate={overallSubmissionRate}
+    assignmentsCount={activeAssignmentsCount}
+    submissionsCount={totalSubmissionsCount}
+    gradedCount={overallGradedCount}
   />
 
                 <div className="p-6 sm:p-7">
@@ -990,7 +1065,7 @@ function LandingWebsite({
                     </h3>
                   </div>
                   <span className="font-mono text-[12px] text-[#526F99] shrink-0 tabular-nums">
-                    {publishedAssignments.length} published
+                    {activeAssignmentsCount} published
                   </span>
                 </div>
 
@@ -998,7 +1073,12 @@ function LandingWebsite({
                   {publishedAssignments.length === 0 ? <div className="px-6 py-10 text-sm text-[#526F99]">
                       No published assignments yet. Check back after {instructorName} posts the next brief.
                     </div> : publishedAssignments.slice(0, 4).map((asgn) => {
-    const subCount = submissions.filter((s) => s.assignmentId === asgn.id).length;
+    const subCount = typeof asgn.submissionCount === "number"
+      ? asgn.submissionCount
+      : submissions.filter((s) => s.assignmentId === asgn.id).length;
+    const assignedTarget = typeof asgn.assignedCount === "number"
+      ? asgn.assignedCount
+      : totalStudentsCount;
     return <div
       key={asgn.id}
       className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F8FBFF] transition-colors"
@@ -1012,7 +1092,7 @@ function LandingWebsite({
                             </p>
                           </div>
                           <span className="font-mono text-[12px] font-semibold text-[#1D4ED8] tabular-nums shrink-0">
-                            {subCount} / {students.length} submitted
+                            {subCount} / {assignedTarget} submitted
                           </span>
                         </div>;
   })}
@@ -1046,12 +1126,12 @@ function LandingWebsite({
                       Live Submission Pace
                     </h3>
                     <span className="font-display text-[28px] font-bold text-[#1D4ED8] tabular-nums">
-                      {metrics.submissionRate}%
+                      {overallSubmissionRate}%
                     </span>
                   </div>
 
                   <div className="mt-4 h-2.5 w-full rounded-full overflow-hidden bg-[#EFF6FF] flex">
-                    {metrics.submissionSplit.map((seg) => <div
+                    {overallSubmissionSplit.map((seg) => <div
     key={seg.name}
     title={`${seg.name}: ${seg.value}`}
     style={{
@@ -1062,7 +1142,7 @@ function LandingWebsite({
   />)}
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] font-mono text-[#526F99]">
-                    {metrics.submissionSplit.map((seg) => <span key={seg.name} className="inline-flex items-center gap-1.5 tabular-nums">
+                    {overallSubmissionSplit.length === 0 ? <span>No submission timing data yet.</span> : overallSubmissionSplit.map((seg) => <span key={seg.name} className="inline-flex items-center gap-1.5 tabular-nums">
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: seg.color }} />
                         {seg.name}: {seg.value}
                       </span>)}
@@ -1070,8 +1150,10 @@ function LandingWebsite({
                 </div>
 
                 <div className="live-activity-chart mt-7 pt-5 border-t border-[#E5EEFA]">
-                  <div className="h-28 grid grid-cols-6 gap-2.5 items-end">
-                    {metrics.monthlyActivity.map((m) => {
+                  {overallMonthlyActivity.length === 0 ? <div className="h-28 flex items-center justify-center text-xs font-mono text-[#526F99]">
+                      No monthly activity recorded yet.
+                    </div> : <div className="h-28 grid grid-cols-6 gap-2.5 items-end">
+                    {overallMonthlyActivity.map((m) => {
     const totalH = Math.max(8, Math.round((m.submissions + m.assignments) / maxMonthlyCount * 100));
     const subH = Math.max(m.submissions > 0 ? 10 : 0, Math.round(m.submissions / maxMonthlyCount * 100));
     return <div key={m.month} className="flex flex-col items-center justify-end h-full">
@@ -1092,7 +1174,7 @@ function LandingWebsite({
                           </span>
                         </div>;
   })}
-                  </div>
+                  </div>}
                 </div>
               </div>
 
@@ -1113,7 +1195,10 @@ function LandingWebsite({
 
                   <div className="mt-5 space-y-2.5">
                     {publishedForms.length === 0 ? <p className="text-xs text-white/70">No open forms right now.</p> : publishedForms.map((form) => {
-    const respCount = formResponses.filter((r) => r.formId === form.id).length;
+    const respCount = typeof form.responseCount === "number"
+      ? form.responseCount
+      : formResponses.filter((r) => r.formId === form.id).length;
+    const questionCount = Array.isArray(form.questions) ? form.questions.length : 0;
     return <button
       key={form.id}
       type="button"
@@ -1125,7 +1210,7 @@ function LandingWebsite({
                                 {form.title}
                               </div>
                               <div className="mt-0.5 font-mono text-[11px] text-[#BFDBFE] tabular-nums">
-                                {form.questions.length} {form.questions.length === 1 ? "item" : "items"} · {respCount}{" "}
+                                {questionCount} {questionCount === 1 ? "item" : "items"} · {respCount}{" "}
                                 {respCount === 1 ? "response" : "responses"}
                               </div>
                             </div>
@@ -1136,7 +1221,7 @@ function LandingWebsite({
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-white/15 text-[12px] text-[#BFDBFE] font-mono flex items-center justify-between">
-                  <span>{metrics.formsResponses} total responses recorded</span>
+                  <span>{overallFormsResponses} total responses recorded</span>
                   <Download className="w-3.5 h-3.5" />
                 </div>
               </div>
@@ -1171,7 +1256,7 @@ function LandingWebsite({
                   <div className="mt-5 pt-4 border-t border-[#E5EEFA] space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold text-[#0F274A]">
                       <span>Evaluated Submissions</span>
-                      <span className="font-mono text-[#1D4ED8] tabular-nums">{gradedCount} Graded</span>
+                      <span className="font-mono text-[#1D4ED8] tabular-nums">{overallGradedCount} Graded</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-[#526F99]">
                       <span>Instructor Rubric Marks</span>
@@ -1315,7 +1400,7 @@ function LandingWebsite({
             </div>
             <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#476285]">
               <Users className="w-4 h-4 text-[#1D4ED8]" />
-              <span className="tabular-nums">{students.length} registered learners</span>
+              <span className="tabular-nums">{totalStudentsCount} registered learners</span>
             </div>
           </div>
 

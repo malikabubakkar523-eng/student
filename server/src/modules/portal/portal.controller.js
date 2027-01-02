@@ -19,6 +19,7 @@ import {
   getPortalSyncState,
   subscribeSseClient,
 } from '../../services/realtime.service.js';
+import { computePublicPortalSummary } from '../../utils/publicMetrics.js';
 
 function stripLean(doc) {
   if (!doc) return null;
@@ -47,25 +48,96 @@ export function streamPortalEvents(req, res) {
 
 export async function getPublicPortalData(_req, res, next) {
   try {
-    const [batches, announcements, forms, settingsDoc, assignmentsCount, studentsCount] =
-      await Promise.all([
-        Batch.find({ status: 'active' }).lean(),
-        Announcement.find({ status: 'published' }).lean(),
-        Form.find({ status: 'published' }).lean(),
-        Settings.findOne({ key: 'global' }).lean(),
-        Assignment.countDocuments({ status: 'published' }),
-        Student.countDocuments({ status: 'active' }),
-      ]);
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const [
+      batches,
+      announcements,
+      forms,
+      assignments,
+      students,
+      submissions,
+      formResponses,
+      settingsDoc,
+      syncState,
+    ] = await Promise.all([
+      Batch.find({ status: 'active' }).lean(),
+      Announcement.find({ status: 'published' }).lean(),
+      Form.find(
+        {},
+        {
+          _id: 0,
+          id: 1,
+          title: 1,
+          description: 1,
+          batchId: 1,
+          batchName: 1,
+          status: 1,
+          allowMultipleResponses: 1,
+          questions: 1,
+          createdAt: 1,
+          updatedAt: 1,
+        }
+      ).lean(),
+      Assignment.find(
+        {},
+        {
+          _id: 0,
+          id: 1,
+          title: 1,
+          projectName: 1,
+          course: 1,
+          batchId: 1,
+          batchName: 1,
+          targetStudentIds: 1,
+          projectType: 1,
+          startAt: 1,
+          deadlineAt: 1,
+          presentationAt: 1,
+          maxMarks: 1,
+          status: 1,
+          createdAt: 1,
+        }
+      ).lean(),
+      Student.find({}, { _id: 0, id: 1, batchId: 1, batchName: 1, status: 1 }).lean(),
+      Submission.find(
+        {},
+        {
+          _id: 0,
+          id: 1,
+          assignmentId: 1,
+          studentId: 1,
+          studentUid: 1,
+          version: 1,
+          submittedAt: 1,
+          isLate: 1,
+          marks: 1,
+          evaluationStatus: 1,
+        }
+      ).lean(),
+      FormResponse.find({}, { _id: 0, id: 1, formId: 1 }).lean(),
+      Settings.findOne({ key: 'global' }).lean(),
+      getPortalSyncState(),
+    ]);
+
+    const cleanBatches = batches.map(stripLean);
+    const summary = computePublicPortalSummary({
+      batches: cleanBatches,
+      students,
+      assignments,
+      submissions,
+      forms,
+      formResponses,
+      announcements,
+    });
 
     return sendSuccess(res, {
-      batches: batches.map(stripLean),
-      announcements: announcements.map(stripLean),
-      forms: forms.map(stripLean),
+      batches: cleanBatches,
+      announcements: summary.announcements,
+      forms: summary.forms,
+      assignments: summary.assignments,
       settings: stripSettingsLean(settingsDoc),
-      stats: {
-        assignmentsCount,
-        studentsCount,
-      },
+      syncVersion: syncState?.version || 0,
+      stats: summary.stats,
     });
   } catch (err) {
     return next(err);

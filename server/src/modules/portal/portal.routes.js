@@ -13,7 +13,7 @@ const router = Router();
 
 router.get('/public', getPublicPortalData);
 router.get('/bootstrap', requireAuth, getBootstrapPortalData);
-router.get('/sync-state', requireAuth, getSyncStateHandler);
+router.get('/sync-state', getSyncStateHandler);
 router.get('/events', requireAuth, streamPortalEvents);
 router.post('/forms/:formId/submit', optionalAuth, submitPublicForm);
 router.post('/restore', requireAuth, requireTeacher, restorePortalBackup);

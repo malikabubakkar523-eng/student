@@ -38,6 +38,8 @@ function CampusProvider({ children }) {
   const [liveStaffAdmins, setLiveStaffAdmins] = useState([]);
   const [liveAttendance, setLiveAttendance] = useState([]);
   const [liveSettings, setLiveSettings] = useState(DEFAULT_SETTINGS);
+  const [publicStats, setPublicStats] = useState(null);
+  const publicSyncVersionRef = useRef(0);
   const [dataLoading, setDataLoading] = useState(false);
   const [dbConnected, setDbConnected] = useState(null);
   const [isOnline, setIsOnline] = useState(
@@ -66,18 +68,77 @@ function CampusProvider({ children }) {
     } catch {
     }
   }, [previewStore]);
+  const loadPublicPortal = useCallback(async () => {
+    try {
+      const pub = await campusApi.getPublicPortal();
+      if (!pub || typeof pub !== "object") return;
+      setLiveBatches(Array.isArray(pub.batches) ? pub.batches : []);
+      setLiveAnnouncements(Array.isArray(pub.announcements) ? pub.announcements : []);
+      setLiveForms(Array.isArray(pub.forms) ? pub.forms : []);
+      if (Array.isArray(pub.assignments)) setLiveAssignments(pub.assignments);
+      if (pub.settings) setLiveSettings(pub.settings);
+      setPublicStats(pub.stats || null);
+      if (typeof pub.syncVersion === "number") {
+        publicSyncVersionRef.current = pub.syncVersion;
+      }
+      setDbConnected(true);
+    } catch {
+      setDbConnected(false);
+      setPublicStats(null);
+    }
+  }, []);
   useEffect(() => {
     if (mode !== "signed_out") return;
-    campusApi.getPublicPortal().then((pub) => {
-      setLiveBatches(pub.batches);
-      setLiveAnnouncements(pub.announcements);
-      setLiveForms(pub.forms);
-      if (pub.settings) setLiveSettings(pub.settings);
-      setDbConnected(true);
-    }).catch(() => {
-      setDbConnected(false);
-    });
-  }, [mode]);
+    let disposed = false;
+    void loadPublicPortal();
+    const checkPublicSync = async () => {
+      if (disposed || document.hidden || (typeof navigator !== "undefined" && !navigator.onLine)) return;
+      try {
+        const state = await campusApi.getSyncState();
+        if (disposed) return;
+        const remoteVersion = typeof state?.version === "number" ? state.version : 0;
+        if (remoteVersion !== publicSyncVersionRef.current) {
+          await loadPublicPortal();
+        }
+      } catch {
+      }
+    };
+    let channel = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel("smit_edu_realtime_v1");
+        channel.onmessage = () => {
+          if (!disposed) void loadPublicPortal();
+        };
+      } catch {
+      }
+    }
+    const intervalId = window.setInterval(() => {
+      if (dbConnected === true) {
+        void checkPublicSync();
+      }
+    }, 6000);
+    const onVisibility = () => {
+      if (!document.hidden) void checkPublicSync();
+    };
+    const onFocus = () => {
+      void checkPublicSync();
+    };
+    const onOnline = () => {
+      void loadPublicPortal();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+    return () => {
+      disposed = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+      if (channel) channel.close();
+    };
+  }, [dbConnected, loadPublicPortal, mode]);
   const syncVersionRef = useRef(0);
   const syncInFlightRef = useRef(false);
   const syncQueuedRef = useRef(false);
@@ -178,8 +239,10 @@ function CampusProvider({ children }) {
   }, [hydrateBootstrap]);
   const resetLiveStore = useCallback(() => {
     syncVersionRef.current = 0;
+    publicSyncVersionRef.current = 0;
     hasLoadedLiveRef.current = false;
     seenNotifIdsRef.current = new Set();
+    setPublicStats(null);
     setLiveBatches([]);
     setLiveStudents([]);
     setLiveAssignments([]);
@@ -235,18 +298,19 @@ function CampusProvider({ children }) {
     }
   }, []);
   const isLive = mode === "live";
-  const batches = isLive ? liveBatches : previewStore.batches;
-  const students = isLive ? liveStudents : previewStore.students;
-  const assignments = isLive ? liveAssignments : previewStore.assignments;
-  const submissions = isLive ? liveSubmissions : previewStore.submissions;
-  const announcements = isLive ? liveAnnouncements : previewStore.announcements;
-  const forms = isLive ? liveForms : previewStore.forms;
-  const formResponses = isLive ? liveFormResponses : previewStore.formResponses;
-  const sessions = isLive ? liveSessions : previewStore.sessions;
-  const notifications = isLive ? liveNotifications : previewStore.notifications;
-  const staffAdmins = isLive ? liveStaffAdmins : previewStore.staffAdmins;
-  const attendance = isLive ? liveAttendance : previewStore.attendance || [];
-  const settings = isLive ? liveSettings : previewStore.settings;
+  const isPublicLive = mode === "signed_out" && dbConnected === true;
+  const batches = isLive || isPublicLive ? liveBatches : previewStore.batches;
+  const students = isLive ? liveStudents : isPublicLive ? [] : previewStore.students;
+  const assignments = isLive || isPublicLive ? liveAssignments : previewStore.assignments;
+  const submissions = isLive ? liveSubmissions : isPublicLive ? [] : previewStore.submissions;
+  const announcements = isLive || isPublicLive ? liveAnnouncements : previewStore.announcements;
+  const forms = isLive || isPublicLive ? liveForms : previewStore.forms;
+  const formResponses = isLive ? liveFormResponses : isPublicLive ? [] : previewStore.formResponses;
+  const sessions = isLive ? liveSessions : isPublicLive ? [] : previewStore.sessions;
+  const notifications = isLive ? liveNotifications : isPublicLive ? [] : previewStore.notifications;
+  const staffAdmins = isLive ? liveStaffAdmins : isPublicLive ? [] : previewStore.staffAdmins;
+  const attendance = isLive ? liveAttendance : isPublicLive ? [] : previewStore.attendance || [];
+  const settings = isLive || isPublicLive ? liveSettings : previewStore.settings;
   const activeClass = useMemo(
     () => batches.find((b) => b.id === activeClassId) || null,
     [activeClassId, batches]
@@ -572,6 +636,7 @@ function CampusProvider({ children }) {
     staffAdmins,
     attendance,
     settings,
+    publicStats,
     currentStudentProfile,
     dataLoading,
     dbConnected,
