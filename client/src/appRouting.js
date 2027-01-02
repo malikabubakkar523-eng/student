@@ -5,6 +5,7 @@ export const VALID_STUDENT_PAGES = new Set([
   "dashboard",
   "assignments",
   "forms",
+  "announcements",
   "results",
   "profile",
 ]);
@@ -44,6 +45,7 @@ export const STUDENT_TITLES = {
   dashboard: "Dashboard",
   assignments: "Assignments",
   forms: "Forms",
+  announcements: "Announcements",
   results: "Results",
   profile: "Profile",
 };

@@ -299,7 +299,13 @@ function StudentDashboard({
         <div className="bg-white border border-[#DCE7F7] rounded-2xl p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-base font-bold text-[#0F274A]">Latest Announcements</h3>
-            <Megaphone className="w-4 h-4 text-[#1D4ED8]" />
+            <button
+              type="button"
+              onClick={() => onNavigate("announcements")}
+              className="text-xs font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+            >
+              View all
+            </button>
           </div>
           {latestAnnouncements.map((ann) => {
     const validAttachments = (ann.attachments || []).filter(

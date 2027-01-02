@@ -61,7 +61,7 @@ function resolveNotificationTarget(notif, role) {
         shareFormId: notif.targetId
       };
     case "announcement":
-      return { portal: "student", page: "dashboard", targetId: notif.targetId };
+      return { portal: "student", page: "announcements", targetId: notif.targetId };
     default:
       return { portal: "student", page: "dashboard", targetId: notif.targetId };
   }

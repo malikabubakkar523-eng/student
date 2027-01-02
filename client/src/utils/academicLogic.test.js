@@ -432,7 +432,7 @@ test("resolveNotificationTarget routes student and teacher notifications to exac
   );
   assert.deepEqual(
     resolveNotificationTarget({ type: "announcement", targetId: "ann_1" }, "student"),
-    { portal: "student", page: "dashboard", targetId: "ann_1" }
+    { portal: "student", page: "announcements", targetId: "ann_1" }
   );
   assert.deepEqual(
     resolveNotificationTarget({ type: "session", targetId: "legacy" }, "student"),

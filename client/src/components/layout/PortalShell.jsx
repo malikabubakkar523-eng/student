@@ -413,9 +413,10 @@ function PortalShell({
     { id: "settings", label: "Settings", shortLabel: "Settings", icon: Settings }
   ];
   const studentNav = [
-    { id: "dashboard", label: "Dashboard", shortLabel: "Dashboard", icon: LayoutDashboard },
-    { id: "assignments", label: "Assignments", shortLabel: "Assignments", icon: ClipboardCheck },
+    { id: "dashboard", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard },
+    { id: "assignments", label: "Assignments", shortLabel: "Tasks", icon: ClipboardCheck },
     { id: "forms", label: "Forms", shortLabel: "Forms", icon: FileSpreadsheet },
+    { id: "announcements", label: "Announcements", shortLabel: "Notices", icon: Megaphone },
     { id: "results", label: "Results", shortLabel: "Results", icon: Award },
     { id: "profile", label: "Profile", shortLabel: "Profile", icon: UserCircle }
   ];
@@ -1005,7 +1006,7 @@ function PortalShell({
   }
       <nav
     aria-label="Mobile bottom navigation"
-    className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FFFFFF]/95 backdrop-blur-sm border-t border-[#DCE7F7] grid grid-cols-5 items-center px-1 shadow-[0_-4px_16px_rgba(15,39,74,0.06)]"
+    className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FFFFFF]/95 backdrop-blur-sm border-t border-[#DCE7F7] grid items-center px-1 shadow-[0_-4px_16px_rgba(15,39,74,0.06)] ${role === "student" ? "grid-cols-6" : "grid-cols-5"}`}
   >
         {mobilePrimaryItems.map((item) => {
     const Icon = item.icon;

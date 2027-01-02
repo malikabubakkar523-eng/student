@@ -91,6 +91,9 @@ const StudentForms = lazy(
 const StudentResults = lazy(
   () => import("./components/student/StudentResults").then((m) => ({ default: m.StudentResults }))
 );
+const StudentAnnouncements = lazy(
+  () => import("./components/student/StudentAnnouncements").then((m) => ({ default: m.StudentAnnouncements }))
+);
 const StudentProfilePage = lazy(
   () => import("./components/student/StudentProfilePage").then((m) => ({ default: m.StudentProfilePage }))
 );
@@ -224,6 +227,7 @@ function CampusAppInner() {
         void import("./components/student/StudentDashboard");
         void import("./components/student/StudentAssignments");
         void import("./components/student/StudentForms");
+        void import("./components/student/StudentAnnouncements");
         void import("./components/student/StudentResults");
         void import("./components/student/StudentProfilePage");
       }
@@ -482,6 +486,7 @@ function CampusAppInner() {
           {studentPage === "dashboard" && <StudentDashboard onNavigate={setStudentPage} onOpenShareForm={openShareForm} />}
           {studentPage === "assignments" && <StudentAssignments focusTarget={focusedTarget} searchQuery={globalSearch} />}
           {studentPage === "forms" && <StudentForms onOpenShareForm={openShareForm} />}
+          {studentPage === "announcements" && <StudentAnnouncements focusTarget={focusedTarget} onOpenShareForm={openShareForm} />}
           {studentPage === "results" && <StudentResults focusTarget={focusedTarget} />}
           {studentPage === "profile" && <StudentProfilePage />}
         </Suspense>
