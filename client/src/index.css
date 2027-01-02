@@ -199,11 +199,27 @@
   animation: smitModalIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes smitSlideInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(36px, 0, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.smit-toast-in {
+  animation: smitSlideInRight 250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .smit-drawer-in,
   .smit-drawer-out,
   .smit-panel-in,
   .smit-modal-in,
+  .smit-toast-in,
   .smit-more-backdrop-in,
   .smit-more-backdrop-out,
   .smit-more-sheet-in,

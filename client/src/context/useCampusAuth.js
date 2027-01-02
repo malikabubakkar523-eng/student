@@ -109,6 +109,8 @@ function useCampusAuth(params) {
     setPreviewStore,
     setDbConnected,
     pushToast,
+    requestConfirm,
+    hydrateBootstrap,
     loadBootstrap,
     resetLiveStore,
     mode,
@@ -134,13 +136,24 @@ function useCampusAuth(params) {
       setAccount(cached);
       setMode("live");
     }
-    campusApi.getMe().then(async ({ account: me }) => {
+    Promise.all([
+      campusApi.getMe(),
+      campusApi.getBootstrap().catch((bootErr) => {
+        if (bootErr?.status === 401) throw bootErr;
+        return null;
+      })
+    ]).then(([meRes, bootData]) => {
       if (!active) return;
+      const me = meRes.account;
       writeCachedAccount(me);
       setAccount(me);
       setMode("live");
       setDbConnected(true);
-      await loadBootstrap();
+      if (bootData && hydrateBootstrap) {
+        hydrateBootstrap(bootData, { silent: false });
+      } else {
+        void loadBootstrap();
+      }
     }).catch((err) => {
       if (!active) return;
       if (err?.status === 401) {
@@ -161,7 +174,7 @@ function useCampusAuth(params) {
     return () => {
       active = false;
     };
-  }, [loadBootstrap, setAccount, setDbConnected, setMode]);
+  }, [hydrateBootstrap, loadBootstrap, setAccount, setDbConnected, setMode]);
 
   const loginWithEmailPassword = useCallback(
     async (email, password) => {
@@ -189,7 +202,7 @@ function useCampusAuth(params) {
         setAccount(me);
         setMode("live");
         setDbConnected(true);
-        await loadBootstrap();
+        void loadBootstrap();
         logSecurityEvent("login_success", { email: redactEmail(cleanEmail), role: me.role });
         pushToast(`Welcome back, ${me.displayName}!`, "success");
         return { ok: true };
@@ -228,7 +241,7 @@ function useCampusAuth(params) {
         setAccount(me);
         setMode("live");
         setDbConnected(true);
-        await loadBootstrap();
+        void loadBootstrap();
         logSecurityEvent("login_2fa_verified", { email: redactEmail(me?.email || key), role: me?.role });
         pushToast(`2-Step Verification complete. Welcome, ${me.displayName}!`, "success");
         return { ok: true };
@@ -260,7 +273,7 @@ function useCampusAuth(params) {
         setAccount(me);
         setMode("live");
         setDbConnected(true);
-        await loadBootstrap();
+        void loadBootstrap();
         pushToast(`Signed in via 2-Step Verification!`, "success");
         return { ok: true };
       } catch (err) {
@@ -319,7 +332,7 @@ function useCampusAuth(params) {
         setAccount(me);
         setMode("live");
         setDbConnected(true);
-        await loadBootstrap();
+        void loadBootstrap();
         logSecurityEvent("admin_login_success", { email: redactEmail(cleanEmail) });
         pushToast(`Signed in as ${me.displayName}`, "success");
         return { ok: true };
@@ -669,9 +682,19 @@ function useCampusAuth(params) {
     [setPreviewStudentId]
   );
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (opts = {}) => {
+    if (!opts?.skipConfirm && requestConfirm) {
+      const confirmed = await requestConfirm({
+        title: "Sign Out of SMIT Edu?",
+        message: "Are you sure you want to sign out on this device? You will need your credentials to sign back in.",
+        confirmLabel: "Yes, Sign Out",
+        cancelLabel: "Stay Signed In",
+        tone: "warning"
+      });
+      if (!confirmed) return false;
+    }
     if (mode === "live") {
-      await campusApi.logout().catch(() => {});
+      void campusApi.logout().catch(() => {});
     }
     setAuthToken(null);
     writeCachedAccount(null);
@@ -679,7 +702,8 @@ function useCampusAuth(params) {
     setMode("signed_out");
     resetLiveStore();
     pushToast("Signed out.", "info");
-  }, [mode, pushToast, resetLiveStore, setAccount, setMode]);
+    return true;
+  }, [mode, pushToast, requestConfirm, resetLiveStore, setAccount, setMode]);
 
   return {
     authReady,

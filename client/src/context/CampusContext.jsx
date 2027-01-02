@@ -91,6 +91,69 @@ function CampusProvider({ children }) {
   useEffect(() => {
     pushNotifAlertRef.current = overlay.pushNotificationAlert;
   }, [overlay.pushNotificationAlert]);
+  const hydrateBootstrap = useCallback((data, opts = {}) => {
+    if (!data || typeof data !== "object") return;
+    const silent = Boolean(opts?.silent);
+    const batches = Array.isArray(data.batches) ? data.batches : [];
+    const students = Array.isArray(data.students) ? data.students : [];
+    const assignments = Array.isArray(data.assignments) ? data.assignments : [];
+    const submissions = Array.isArray(data.submissions) ? data.submissions : [];
+    const announcements = Array.isArray(data.announcements) ? data.announcements : [];
+    const forms = Array.isArray(data.forms) ? data.forms : [];
+    const formResponses = Array.isArray(data.formResponses) ? data.formResponses : [];
+    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    const incomingNotifs = Array.isArray(data.notifications) ? data.notifications : [];
+    const staffAdmins = Array.isArray(data.staffAdmins) ? data.staffAdmins : [];
+    const attendance = Array.isArray(data.attendance) ? data.attendance : [];
+
+    setLiveBatches(batches);
+    setLiveStudents(students);
+    setLiveAssignments(assignments);
+    setLiveSubmissions(submissions);
+    setLiveAnnouncements(announcements);
+    setLiveForms(forms);
+    setLiveFormResponses(formResponses);
+    setLiveSessions(sessions);
+    setLiveNotifications(incomingNotifs);
+    setLiveStaffAdmins(staffAdmins);
+    setLiveAttendance(attendance);
+    if (data.settings) setLiveSettings(data.settings);
+    if (typeof data.syncVersion === "number") {
+      syncVersionRef.current = data.syncVersion;
+    }
+
+    if (hasLoadedLiveRef.current && silent && accountRef.current) {
+      const acct = accountRef.current;
+      const stuProfile = acct.role === "student"
+        ? students.find((s) => s.id === acct.studentDocId) ||
+          students.find((s) => s.email?.toLowerCase() === acct.email?.toLowerCase()) ||
+          null
+        : null;
+      for (const n of incomingNotifs) {
+        if (!n?.id || seenNotifIdsRef.current.has(n.id) || n.read) continue;
+        const visible = isNotificationVisibleForAccount(n, {
+          role: acct.role,
+          uid: acct.uid,
+          studentProfile: stuProfile,
+          assignments,
+          forms,
+          announcements,
+          sessions
+        });
+        if (visible) {
+          pushNotifAlertRef.current?.(n);
+        }
+      }
+    }
+    const nextSeen = new Set(seenNotifIdsRef.current);
+    for (const n of incomingNotifs) {
+      if (n?.id) nextSeen.add(n.id);
+    }
+    seenNotifIdsRef.current = nextSeen;
+    hasLoadedLiveRef.current = true;
+    setDbConnected(true);
+  }, []);
+
   const loadBootstrap = useCallback(async (opts = {}) => {
     const silent = Boolean(opts?.silent);
     if (syncInFlightRef.current) {
@@ -101,52 +164,7 @@ function CampusProvider({ children }) {
     if (!silent) setDataLoading(true);
     try {
       const data = await campusApi.getBootstrap();
-      setLiveBatches(data.batches);
-      setLiveStudents(data.students);
-      setLiveAssignments(data.assignments);
-      setLiveSubmissions(data.submissions);
-      setLiveAnnouncements(data.announcements);
-      setLiveForms(data.forms);
-      setLiveFormResponses(data.formResponses);
-      setLiveSessions(data.sessions);
-      setLiveNotifications(data.notifications);
-      setLiveStaffAdmins(data.staffAdmins);
-      setLiveAttendance(Array.isArray(data.attendance) ? data.attendance : []);
-      if (data.settings) setLiveSettings(data.settings);
-      if (typeof data.syncVersion === "number") {
-        syncVersionRef.current = data.syncVersion;
-      }
-      const incomingNotifs = Array.isArray(data.notifications) ? data.notifications : [];
-      if (hasLoadedLiveRef.current && silent && accountRef.current) {
-        const acct = accountRef.current;
-        const stuProfile = acct.role === "student"
-          ? data.students.find((s) => s.id === acct.studentDocId) ||
-            data.students.find((s) => s.email?.toLowerCase() === acct.email?.toLowerCase()) ||
-            null
-          : null;
-        for (const n of incomingNotifs) {
-          if (!n?.id || seenNotifIdsRef.current.has(n.id) || n.read) continue;
-          const visible = isNotificationVisibleForAccount(n, {
-            role: acct.role,
-            uid: acct.uid,
-            studentProfile: stuProfile,
-            assignments: data.assignments,
-            forms: data.forms,
-            announcements: data.announcements,
-            sessions: data.sessions
-          });
-          if (visible) {
-            pushNotifAlertRef.current?.(n);
-          }
-        }
-      }
-      const nextSeen = new Set(seenNotifIdsRef.current);
-      for (const n of incomingNotifs) {
-        if (n?.id) nextSeen.add(n.id);
-      }
-      seenNotifIdsRef.current = nextSeen;
-      hasLoadedLiveRef.current = true;
-      setDbConnected(true);
+      hydrateBootstrap(data, { silent });
     } catch {
       setDbConnected(false);
     } finally {
@@ -157,7 +175,7 @@ function CampusProvider({ children }) {
         void loadBootstrap({ silent: true });
       }
     }
-  }, []);
+  }, [hydrateBootstrap]);
   const resetLiveStore = useCallback(() => {
     syncVersionRef.current = 0;
     hasLoadedLiveRef.current = false;
@@ -261,6 +279,8 @@ function CampusProvider({ children }) {
     setPreviewStore,
     setDbConnected,
     pushToast: overlay.pushToast,
+    requestConfirm: overlay.requestConfirm,
+    hydrateBootstrap,
     loadBootstrap,
     resetLiveStore,
     mode,
@@ -330,7 +350,7 @@ function CampusProvider({ children }) {
       }
     }
     const token = getAuthToken();
-    if (token && typeof EventSource !== "undefined") {
+    if (token && dbConnected === true && typeof EventSource !== "undefined") {
       try {
         sseSource = new EventSource(campusApi.getEventStreamUrl(token));
         sseSource.addEventListener("portal-update", () => {
@@ -350,9 +370,10 @@ function CampusProvider({ children }) {
       } catch {
       }
     }
+    const pollIntervalMs = sseSource ? 5000 : 2500;
     const intervalId = window.setInterval(() => {
       void checkSyncVersion();
-    }, 2500);
+    }, pollIntervalMs);
     const onVisibility = () => {
       if (!document.hidden) void checkSyncVersion();
     };
@@ -374,7 +395,7 @@ function CampusProvider({ children }) {
       if (sseSource) sseSource.close();
       if (channel) channel.close();
     };
-  }, [account?.uid, loadBootstrap, mode]);
+  }, [account?.uid, dbConnected, loadBootstrap, mode]);
   const retryConnection = useCallback(async () => {
     const ok = await testServerConnection();
     setDbConnected(ok);

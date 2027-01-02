@@ -123,6 +123,7 @@ function CampusOverlayHost({
     alerts={pushAlerts}
     onOpen={onOpenNotification}
     onDismiss={dismissPushAlert}
+    offsetForToasts={toasts.length > 0}
   />}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       {showConfirm && <ConfirmDialog
@@ -213,7 +214,7 @@ function CampusAppInner() {
   }, [account, mode, route]);
   useEffect(() => {
     if (mode === "signed_out" || !account) return;
-    const timer = window.setTimeout(() => {
+    const preload = () => {
       if (account.role === "teacher") {
         void import("./components/teacher/TeacherDashboard");
         void import("./components/teacher/TeacherClasses");
@@ -224,7 +225,10 @@ function CampusAppInner() {
         void import("./components/teacher/TeacherAnnouncements");
         void import("./components/teacher/TeacherReports");
         void import("./components/teacher/TeacherStaff");
+        void import("./components/teacher/TeacherAttendance");
+        void import("./components/teacher/TeacherSessions");
         void import("./components/teacher/TeacherSettings");
+        void import("./components/teacher/AssignmentDetailView");
         void import("./components/teacher/CreateAssignmentModal");
       } else {
         void import("./components/student/StudentDashboard");
@@ -234,7 +238,13 @@ function CampusAppInner() {
         void import("./components/student/StudentResults");
         void import("./components/student/StudentProfilePage");
       }
-    }, 120);
+      void import("./components/security/TwoFactorPromptModal");
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(preload, { timeout: 600 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = window.setTimeout(preload, 100);
     return () => window.clearTimeout(timer);
   }, [account, mode]);
   useEffect(() => {

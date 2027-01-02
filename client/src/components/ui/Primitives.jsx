@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -9,6 +9,11 @@ import {
   X,
   ZoomIn
 } from "lucide-react";
+import {
+  computeSwipeDelta,
+  computeSwipeOpacity,
+  shouldDismissOnSwipe
+} from "../../utils/swipeDismiss";
 function BrandMark({
   compact = false,
   inverted = false,
@@ -307,55 +312,177 @@ function EmptyState({
         </button>}
     </div>;
 }
+function SwipeablePopup({ onDismiss, className = "", role, children }) {
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [exitingDir, setExitingDir] = useState(0);
+  const gestureRef = useRef({ active: false, startX: 0, startTime: 0, moved: false });
+  const dismissTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (dismissTimerRef.current) window.clearTimeout(dismissTimerRef.current);
+    };
+  }, []);
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    gestureRef.current = {
+      active: true,
+      startX: e.clientX,
+      startTime: performance.now(),
+      moved: false
+    };
+    setDragging(true);
+  };
+
+  const handlePointerMove = (e) => {
+    const g = gestureRef.current;
+    if (!g.active) return;
+    const dx = computeSwipeDelta(g.startX, e.clientX);
+    if (Math.abs(dx) > 6) {
+      g.moved = true;
+      try {
+        if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }
+      } catch {
+      }
+    }
+    setDragX(dx);
+  };
+
+  const finishGesture = (e) => {
+    const g = gestureRef.current;
+    if (!g.active) return;
+    g.active = false;
+    setDragging(false);
+    const dx = computeSwipeDelta(g.startX, e.clientX);
+    const elapsed = Math.max(1, performance.now() - g.startTime);
+    const velocity = dx / elapsed;
+    if (shouldDismissOnSwipe(dx, velocity)) {
+      const dir = dx >= 0 ? 1 : -1;
+      setExitingDir(dir);
+      setDragX(dir * 340);
+      dismissTimerRef.current = window.setTimeout(() => {
+        onDismiss();
+      }, 150);
+    } else {
+      setDragX(0);
+    }
+  };
+
+  const handleClickCapture = (e) => {
+    if (gestureRef.current.moved) {
+      gestureRef.current.moved = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  return (
+    <div
+      role={role}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishGesture}
+      onPointerCancel={finishGesture}
+      onClickCapture={handleClickCapture}
+      style={{
+        transform: `translate3d(${dragX}px, 0, 0)`,
+        opacity: exitingDir !== 0 ? 0 : computeSwipeOpacity(dragX),
+        transition: dragging
+          ? "none"
+          : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease"
+      }}
+      className={`smit-toast-in touch-pan-y select-none cursor-grab active:cursor-grabbing ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 function ToastContainer({
   toasts,
   onDismiss
 }) {
   if (toasts.length === 0) return null;
-  return <div className="fixed bottom-20 lg:bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)]">
-      {toasts.map((t) => <div
-    key={t.id}
-    className="flex items-start gap-2.5 px-4 py-3 rounded-lg bg-[#0F274A] text-white border border-white/15 shadow-lg text-sm"
-    role="status"
-  >
-          {t.variant === "success" && <CheckCircle2 className="w-4 h-4 text-[#60A5FA] mt-0.5 shrink-0" />}
-          {t.variant === "error" && <AlertCircle className="w-4 h-4 text-[#FCA5A5] mt-0.5 shrink-0" />}
-          {t.variant === "info" && <Info className="w-4 h-4 text-[#93C5FD] mt-0.5 shrink-0" />}
-          <span className="flex-1 leading-snug">{t.title}</span>
-          <button
-    type="button"
-    onClick={() => onDismiss(t.id)}
-    aria-label="Dismiss message"
-    className="text-white/60 hover:text-white shrink-0 cursor-pointer"
-  >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>)}
-    </div>;
+  return (
+    <div
+      className="fixed top-3 sm:top-4 right-3 sm:right-5 z-[85] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-1.5rem)] sm:w-[360px] pointer-events-none"
+      aria-live="polite"
+    >
+      {toasts.map((t) => {
+        const tone =
+          t.variant === "success"
+            ? { iconWrap: "bg-[#ECFDF5] text-[#059669] border-[#BBF7D0]", bar: "bg-[#10B981]" }
+            : t.variant === "error"
+              ? { iconWrap: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]", bar: "bg-[#EF4444]" }
+              : { iconWrap: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]", bar: "bg-[#1D4ED8]" };
+        return (
+          <SwipeablePopup
+            key={t.id}
+            role="status"
+            onDismiss={() => onDismiss(t.id)}
+            className="pointer-events-auto relative bg-white text-[#0F274A] border border-[#C7D7EE] rounded-2xl shadow-[0_18px_44px_rgba(15,39,74,0.18)] overflow-hidden"
+          >
+            <div className="flex items-center gap-3 px-3.5 py-3">
+              <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${tone.iconWrap}`}>
+                {t.variant === "success" && <CheckCircle2 className="w-4 h-4" />}
+                {t.variant === "error" && <AlertCircle className="w-4 h-4" />}
+                {t.variant !== "success" && t.variant !== "error" && <Info className="w-4 h-4" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-semibold text-[#0F274A] leading-snug break-words">
+                  {t.title}
+                </p>
+                <p className="text-[10px] text-[#7D95B5] mt-0.5">Swipe right or click X to dismiss</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onDismiss(t.id)}
+                aria-label="Dismiss message"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[#6B82A3] hover:text-[#0F274A] hover:bg-[#EFF6FF] shrink-0 transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </SwipeablePopup>
+        );
+      })}
+    </div>
+  );
 }
+
 function PushNotificationStack({
   alerts,
   onOpen,
-  onDismiss
+  onDismiss,
+  offsetForToasts = false
 }) {
   if (alerts.length === 0) return null;
-  return <div
-    className="fixed top-16 sm:top-20 right-4 z-[75] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)]"
-    aria-live="polite"
-  >
-      {alerts.map((n) => <div
-    key={n.id}
-    className="bg-white border border-[#BFDBFE] rounded-xl shadow-[0_14px_34px_rgba(15,39,74,0.14)] overflow-hidden"
-  >
+  return (
+    <div
+      className={`fixed right-3 sm:right-5 z-[80] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-1.5rem)] sm:w-[376px] pointer-events-none transition-[top] duration-200 ${
+        offsetForToasts ? "top-20 sm:top-24" : "top-3 sm:top-4"
+      }`}
+      aria-live="polite"
+    >
+      {alerts.map((n) => (
+        <SwipeablePopup
+          key={n.id}
+          onDismiss={() => onDismiss(n.id)}
+          className="pointer-events-auto bg-white border border-[#93C5FD] rounded-2xl shadow-[0_18px_44px_rgba(15,39,74,0.18)] overflow-hidden"
+        >
           <div className="flex items-start gap-3 p-3.5">
-            <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] border border-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
               <BellRing className="w-4 h-4" />
             </div>
             <button
-    type="button"
-    onClick={() => onOpen(n)}
-    className="flex-1 min-w-0 text-left group cursor-pointer"
-  >
+              type="button"
+              onClick={() => onOpen(n)}
+              className="flex-1 min-w-0 text-left group cursor-pointer"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#1D4ED8] font-semibold">
                   New Alert
@@ -372,16 +499,18 @@ function PushNotificationStack({
               </p>
             </button>
             <button
-    type="button"
-    onClick={() => onDismiss(n.id)}
-    aria-label="Dismiss notification alert"
-    className="p-1 rounded-md text-[#6B82A3] hover:text-[#0F274A] hover:bg-[#EFF6FF] shrink-0 cursor-pointer"
-  >
+              type="button"
+              onClick={() => onDismiss(n.id)}
+              aria-label="Dismiss notification alert"
+              className="w-7 h-7 rounded-lg flex items-center justify-center text-[#6B82A3] hover:text-[#0F274A] hover:bg-[#EFF6FF] shrink-0 transition-colors cursor-pointer"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>)}
-    </div>;
+        </SwipeablePopup>
+      ))}
+    </div>
+  );
 }
 const inputClass = "w-full px-3 py-2 text-sm bg-white text-[#0F274A] border border-[#C7D7EE] rounded-lg placeholder:text-[#7D95B5] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 focus:border-[#2563EB] transition-colors";
 const labelClass = "block text-xs font-semibold text-[#1E3A6B] mb-1.5";

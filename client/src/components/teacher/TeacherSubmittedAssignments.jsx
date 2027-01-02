@@ -84,8 +84,8 @@ function TeacherSubmittedAssignments({
         setMenuOpen(false);
       }
     };
-    window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
   }, [menuOpen]);
   const effectiveSearch = (search || globalSearch).trim().toLowerCase();
   const availableClassOptions = useMemo(() => {

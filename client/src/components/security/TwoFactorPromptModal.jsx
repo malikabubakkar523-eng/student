@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   Copy,
@@ -29,6 +29,15 @@ export function TwoFactorPromptModal({ open, onClose }) {
   const [showPin, setShowPin] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -84,6 +93,9 @@ export function TwoFactorPromptModal({ open, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="tfa-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#08142B]/50 backdrop-blur-sm"
     >
       <div className="relative w-full max-w-md bg-white border border-[#DCE7F7] rounded-3xl shadow-[0_24px_64px_rgba(8,20,43,0.28)] overflow-hidden smit-modal-in">

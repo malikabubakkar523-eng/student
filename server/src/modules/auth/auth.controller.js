@@ -72,7 +72,17 @@ async function registerSession(user, req) {
     ...existing,
   ].slice(0, MAX_ACTIVE_SESSIONS);
   user.activeSessions = nextSessions;
-  await user.save();
+  await User.updateOne(
+    { uid: user.uid },
+    {
+      $set: {
+        activeSessions: nextSessions,
+        role: user.role,
+        profileCompleted: user.profileCompleted,
+        updatedAt: nowIso,
+      },
+    }
+  );
   return { sid, token: signAuthToken(user, sid) };
 }
 
@@ -157,7 +167,7 @@ export async function verifyTwoFactorLogin(req, res, next) {
     }
 
     if (payload.portal === 'teacher') {
-      const staff = await StaffAdmin.findOne({ email: user.email, status: 'active' });
+      const staff = await StaffAdmin.findOne({ email: user.email, status: 'active' }).lean();
       const isAllowed = user.role === 'teacher' || Boolean(staff) || isBootstrappedAdminEmail(user.email);
       if (!isAllowed) {
         throw new AppError('Access denied. This account does not have faculty/admin privileges.', 403);
@@ -250,7 +260,7 @@ export async function adminLogin(req, res, next) {
       throw new AppError('Invalid admin email or password.', 401);
     }
 
-    const staff = await StaffAdmin.findOne({ email, status: 'active' });
+    const staff = await StaffAdmin.findOne({ email, status: 'active' }).lean();
     const isAllowed = user.role === 'teacher' || Boolean(staff) || isBootstrappedAdminEmail(email);
     if (!isAllowed) {
       throw new AppError('Access denied. This account does not have faculty/admin privileges.', 403);
@@ -342,9 +352,10 @@ export async function revokeOtherSessions(req, res, next) {
     }
     const existing = Array.isArray(req.user.activeSessions) ? req.user.activeSessions : [];
     const keep = existing.filter((s) => s.sid === currentSid);
-    req.user.activeSessions = keep;
-    req.user.updatedAt = new Date().toISOString();
-    await req.user.save();
+    await User.updateOne(
+      { uid: req.user.uid },
+      { $set: { activeSessions: keep, updatedAt: new Date().toISOString() } }
+    );
     return sendSuccess(res, { revokedOthers: Math.max(0, existing.length - keep.length) });
   } catch (err) {
     return next(err);
@@ -427,13 +438,18 @@ export async function disableTwoFactorPin(req, res, next) {
 
 export async function getMe(req, res, next) {
   try {
-    const studentProfile = req.user.studentDocId
-      ? await Student.findOne({ id: req.user.studentDocId })
-      : await Student.findOne({ email: req.user.email });
+    const rawStudent = req.user.studentDocId
+      ? await Student.findOne({ id: req.user.studentDocId }).lean()
+      : await Student.findOne({ email: req.user.email }).lean();
+    let studentProfile = null;
+    if (rawStudent) {
+      const { _id, __v, ...rest } = rawStudent;
+      studentProfile = rest;
+    }
     return sendSuccess(res, {
       account: req.user.toJSON(),
       sessionId: req.sessionId || '',
-      studentProfile: studentProfile ? studentProfile.toJSON() : null,
+      studentProfile,
     });
   } catch (err) {
     return next(err);

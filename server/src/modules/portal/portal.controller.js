@@ -20,6 +20,18 @@ import {
   subscribeSseClient,
 } from '../../services/realtime.service.js';
 
+function stripLean(doc) {
+  if (!doc) return null;
+  const { _id, __v, ...rest } = doc;
+  return rest;
+}
+
+function stripSettingsLean(doc) {
+  if (!doc) return null;
+  const { _id, __v, key: _key, ...rest } = doc;
+  return rest;
+}
+
 export async function getSyncStateHandler(_req, res, next) {
   try {
     const state = await getPortalSyncState();
@@ -37,19 +49,19 @@ export async function getPublicPortalData(_req, res, next) {
   try {
     const [batches, announcements, forms, settingsDoc, assignmentsCount, studentsCount] =
       await Promise.all([
-        Batch.find({ status: 'active' }),
-        Announcement.find({ status: 'published' }),
-        Form.find({ status: 'published' }),
-        Settings.findOne({ key: 'global' }),
+        Batch.find({ status: 'active' }).lean(),
+        Announcement.find({ status: 'published' }).lean(),
+        Form.find({ status: 'published' }).lean(),
+        Settings.findOne({ key: 'global' }).lean(),
         Assignment.countDocuments({ status: 'published' }),
         Student.countDocuments({ status: 'active' }),
       ]);
 
     return sendSuccess(res, {
-      batches: batches.map((b) => b.toJSON()),
-      announcements: announcements.map((a) => a.toJSON()),
-      forms: forms.map((f) => f.toJSON()),
-      settings: settingsDoc ? settingsDoc.toJSON() : null,
+      batches: batches.map(stripLean),
+      announcements: announcements.map(stripLean),
+      forms: forms.map(stripLean),
+      settings: stripSettingsLean(settingsDoc),
       stats: {
         assignmentsCount,
         studentsCount,
@@ -65,8 +77,8 @@ export async function getBootstrapPortalData(req, res, next) {
     const isTeacher = req.user.role === 'teacher';
     const studentLookup = !isTeacher
       ? req.user.studentDocId
-        ? await Student.find({ $or: [{ id: req.user.studentDocId }, { email: req.user.email }] })
-        : await Student.find({ email: req.user.email })
+        ? await Student.find({ $or: [{ id: req.user.studentDocId }, { email: req.user.email }] }).lean()
+        : await Student.find({ email: req.user.email }).lean()
       : null;
     const studentIds = !isTeacher
       ? Array.from(
@@ -91,48 +103,48 @@ export async function getBootstrapPortalData(req, res, next) {
       settingsDoc,
       syncState,
     ] = await Promise.all([
-      Batch.find({}),
-      isTeacher ? Student.find({}) : Promise.resolve(studentLookup || []),
-      isTeacher ? Assignment.find({}) : Assignment.find({ status: 'published' }),
+      Batch.find({}).lean(),
+      isTeacher ? Student.find({}).lean() : Promise.resolve(studentLookup || []),
+      isTeacher ? Assignment.find({}).lean() : Assignment.find({ status: 'published' }).lean(),
       isTeacher
-        ? Submission.find({})
+        ? Submission.find({}).lean()
         : Submission.find({
             $or: [
               { studentUid: req.user.uid },
               ...(studentIds.length > 0 ? [{ studentId: { $in: studentIds } }] : []),
             ],
-          }),
-      isTeacher ? Announcement.find({}) : Announcement.find({ status: 'published' }),
-      isTeacher ? Form.find({}) : Form.find({ status: 'published' }),
-      isTeacher ? FormResponse.find({}) : FormResponse.find({ respondentEmail: req.user.email }),
-      Session.find({}),
-      Notification.find({}),
-      isTeacher ? StaffAdmin.find({}) : Promise.resolve([]),
+          }).lean(),
+      isTeacher ? Announcement.find({}).lean() : Announcement.find({ status: 'published' }).lean(),
+      isTeacher ? Form.find({}).lean() : Form.find({ status: 'published' }).lean(),
+      isTeacher ? FormResponse.find({}).lean() : FormResponse.find({ respondentEmail: req.user.email }).lean(),
+      Session.find({}).lean(),
+      Notification.find({}).lean(),
+      isTeacher ? StaffAdmin.find({}).lean() : Promise.resolve([]),
       isTeacher
-        ? Attendance.find({})
+        ? Attendance.find({}).lean()
         : Attendance.find({
             $or: [
               ...(studentIds.length > 0 ? [{ studentId: { $in: studentIds } }] : []),
               { studentEmail: req.user.email },
             ],
-          }),
-      Settings.findOne({ key: 'global' }),
+          }).lean(),
+      Settings.findOne({ key: 'global' }).lean(),
       getPortalSyncState(),
     ]);
 
     return sendSuccess(res, {
-      batches: batches.map((d) => d.toJSON()),
-      students: students.map((d) => d.toJSON()),
-      assignments: assignments.map((d) => d.toJSON()),
-      submissions: submissions.map((d) => d.toJSON()),
-      announcements: announcements.map((d) => d.toJSON()),
-      forms: forms.map((d) => d.toJSON()),
-      formResponses: formResponses.map((d) => d.toJSON()),
-      sessions: sessions.map((d) => d.toJSON()),
-      notifications: notifications.map((d) => d.toJSON()),
-      staffAdmins: staffAdmins.map((d) => d.toJSON()),
-      attendance: attendance.map((d) => d.toJSON()),
-      settings: settingsDoc ? settingsDoc.toJSON() : null,
+      batches: batches.map(stripLean),
+      students: students.map(stripLean),
+      assignments: assignments.map(stripLean),
+      submissions: submissions.map(stripLean),
+      announcements: announcements.map(stripLean),
+      forms: forms.map(stripLean),
+      formResponses: formResponses.map(stripLean),
+      sessions: sessions.map(stripLean),
+      notifications: notifications.map(stripLean),
+      staffAdmins: staffAdmins.map(stripLean),
+      attendance: attendance.map(stripLean),
+      settings: stripSettingsLean(settingsDoc),
       syncVersion: syncState.version,
     });
   } catch (err) {

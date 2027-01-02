@@ -79,6 +79,8 @@ function PortalShell({
   const [moreRendered, setMoreRendered] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const notifWrapRef = useRef(null);
+  const profileWrapRef = useRef(null);
   useEffect(() => {
     if (moreOpen) {
       setMoreRendered(true);
@@ -107,23 +109,37 @@ function PortalShell({
     await requestBrowserPushPermission();
   };
   useEffect(() => {
-    if (!notifOpen) return;
-    const onKey = (e) => {
-      if (e.key === "Escape") setNotifOpen(false);
+    if (!notifOpen && !profileOpen) return;
+    const onPointerDown = (e) => {
+      if (notifOpen && notifWrapRef.current && !notifWrapRef.current.contains(e.target)) {
+        const isMobile = typeof window !== "undefined" && window.innerWidth < 1024;
+        if (!isMobile) setNotifOpen(false);
+      }
+      if (profileOpen && profileWrapRef.current && !profileWrapRef.current.contains(e.target)) {
+        setProfileOpen(false);
+      }
     };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setNotifOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKey);
-    const isMobileViewport = typeof window !== "undefined" && window.innerWidth < 1024;
+    const isMobileViewport = notifOpen && typeof window !== "undefined" && window.innerWidth < 1024;
     const prevOverflow = document.body.style.overflow;
     if (isMobileViewport) {
       document.body.style.overflow = "hidden";
     }
     return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKey);
       if (isMobileViewport) {
         document.body.style.overflow = prevOverflow;
       }
     };
-  }, [notifOpen]);
+  }, [notifOpen, profileOpen]);
   const desktopAsideRef = useRef(null);
   const sidebarHeaderRef = useRef(null);
   const brandTextRef = useRef(null);
@@ -658,7 +674,7 @@ function PortalShell({
               {
     /* Notifications Bell + Push Alerts Popover */
   }
-              <div className="relative">
+              <div className="relative" ref={notifWrapRef}>
                 <button
     type="button"
     onClick={() => {
@@ -666,6 +682,7 @@ function PortalShell({
       setProfileOpen(false);
     }}
     aria-label="Notifications"
+    aria-expanded={notifOpen}
     className="relative p-2 rounded-lg text-[#39557D] bg-[#FFFFFF] hover:bg-[#EFF6FF] border border-[#DCE7F7] transition-colors cursor-pointer"
   >
                   <Bell className="w-[18px] h-[18px]" />
@@ -751,7 +768,7 @@ function PortalShell({
               {
     /* Profile menu */
   }
-              <div className="relative">
+              <div className="relative" ref={profileWrapRef}>
                 <button
     type="button"
     onClick={() => {
@@ -759,6 +776,7 @@ function PortalShell({
       setNotifOpen(false);
     }}
     aria-label="Open profile menu"
+    aria-expanded={profileOpen}
     className="flex items-center gap-2 p-1 rounded-lg hover:bg-[#EFF6FF] transition-colors cursor-pointer"
   >
                   <Avatar src={account?.photoUrl} name={account?.displayName || "User"} size="sm" />
@@ -966,7 +984,7 @@ function PortalShell({
   }
       <nav
     aria-label="Mobile bottom navigation"
-    className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FFFFFF]/95 backdrop-blur-sm border-t border-[#DCE7F7] grid items-center px-1 shadow-[0_-4px_16px_rgba(15,39,74,0.06)] ${role === "student" ? "grid-cols-6" : "grid-cols-5"}`}
+    className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 min-h-[64px] pb-[env(safe-area-inset-bottom)] bg-white/95 backdrop-blur-xl border-t border-[#DCE7F7] grid items-center px-1.5 shadow-[0_-10px_28px_rgba(15,39,74,0.08)] ${role === "student" ? "grid-cols-6" : "grid-cols-5"}`}
   >
         {mobilePrimaryItems.map((item) => {
     const Icon = item.icon;
@@ -975,29 +993,37 @@ function PortalShell({
       key={item.id}
       type="button"
       onClick={() => handleNavClick(item.id)}
-      className={`relative flex flex-col items-center justify-center gap-1 h-full px-1 transition-colors cursor-pointer ${active ? "text-[#1D4ED8]" : "text-[#526F99] hover:text-[#0F274A]"}`}
+      className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 min-h-[52px] rounded-xl transition-transform active:scale-95 cursor-pointer ${active ? "text-[#005BFF]" : "text-[#526F99] hover:text-[#0F274A]"}`}
     >
-              <div className="relative">
-                <Icon className="w-[18px] h-[18px]" />
-                {item.badge && item.badge > 0 ? <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#1D4ED8] text-white text-[9px] font-mono font-bold flex items-center justify-center">
+              <div
+      className={`relative flex items-center justify-center w-10 h-7 rounded-full transition-colors duration-150 ${active ? "bg-[#005BFF] text-white shadow-[0_4px_12px_rgba(0,91,255,0.28)]" : "bg-transparent"}`}
+    >
+                <Icon className="w-[17px] h-[17px]" />
+                {item.badge && item.badge > 0 ? <span
+      className={`absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-mono font-bold flex items-center justify-center border ${active ? "bg-[#0F274A] text-white border-white" : "bg-[#1D4ED8] text-white border-white"}`}
+    >
                     {item.badge > 9 ? "9+" : item.badge}
                   </span> : null}
               </div>
-              <span className="text-[10px] font-semibold truncate max-w-full">
+              <span className={`text-[10px] leading-tight truncate max-w-full ${active ? "font-bold text-[#0F274A]" : "font-semibold"}`}>
                 {item.shortLabel || item.label}
               </span>
-              {active && <span className="absolute top-0 left-3 right-3 h-0.5 bg-[#1D4ED8] rounded-full" />}
             </button>;
   })}
 
         {role === "teacher" && <button
     type="button"
     onClick={() => setMoreOpen((v) => !v)}
-    className={`relative flex flex-col items-center justify-center gap-1 h-full px-1 transition-colors cursor-pointer ${moreOpen || isOverflowActive ? "text-[#1D4ED8]" : "text-[#526F99] hover:text-[#0F274A]"}`}
+    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 min-h-[52px] rounded-xl transition-transform active:scale-95 cursor-pointer ${moreOpen || isOverflowActive ? "text-[#005BFF]" : "text-[#526F99] hover:text-[#0F274A]"}`}
   >
-            <MoreHorizontal className="w-[18px] h-[18px]" />
-            <span className="text-[10px] font-semibold">More</span>
-            {(moreOpen || isOverflowActive) && <span className="absolute top-0 left-3 right-3 h-0.5 bg-[#1D4ED8] rounded-full" />}
+            <div
+      className={`flex items-center justify-center w-10 h-7 rounded-full transition-colors duration-150 ${moreOpen || isOverflowActive ? "bg-[#005BFF] text-white shadow-[0_4px_12px_rgba(0,91,255,0.28)]" : "bg-transparent"}`}
+    >
+              <MoreHorizontal className="w-[17px] h-[17px]" />
+            </div>
+            <span className={`text-[10px] leading-tight ${moreOpen || isOverflowActive ? "font-bold text-[#0F274A]" : "font-semibold"}`}>
+              More
+            </span>
           </button>}
       </nav>
 

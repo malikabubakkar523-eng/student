@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import cors from 'cors';
 import express from 'express';
 import mongoose from 'mongoose';
@@ -35,6 +36,30 @@ app.use(
   })
 );
 app.use(express.json({ limit: '6mb' }));
+app.use((req, res, next) => {
+  if (req.path.includes('/events')) return next();
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!/\bgzip\b/i.test(acceptEncoding)) return next();
+
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    const serialized = JSON.stringify(body);
+    if (!serialized || serialized.length < 1024 || res.headersSent) {
+      return origJson(body);
+    }
+    zlib.gzip(serialized, { level: 6 }, (err, compressed) => {
+      if (err || res.headersSent) {
+        return origJson(body);
+      }
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.send(compressed);
+    });
+    return res;
+  };
+  return next();
+});
 app.use(morgan('dev'));
 
 app.get('/api/v1/health', (_req, res) => {

@@ -182,8 +182,8 @@ function TeacherAnnouncements({
         setHeaderMenuOpen(false);
       }
     };
-    window.addEventListener("mousedown", onOutside);
-    return () => window.removeEventListener("mousedown", onOutside);
+    window.addEventListener("pointerdown", onOutside);
+    return () => window.removeEventListener("pointerdown", onOutside);
   }, [headerMenuOpen]);
   const markTyping = () => {
     setIsTyping(true);

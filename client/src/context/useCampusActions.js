@@ -61,12 +61,34 @@ export function useCampusActions(p) {
   const upsertEntity = useCallback(
     async (resource, storeKey, item) => {
       if (isLive) {
-        const saved = await campusApi.upsert(resource, item);
+        let hadPrevious = false;
+        let previousItem = null;
         applyLiveSlice(storeKey, (list) => {
-          const exists = list.some((x) => x.id === saved.id);
-          return exists ? list.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...list];
+          const existing = list.find((x) => x.id === item.id);
+          if (existing) {
+            hadPrevious = true;
+            previousItem = existing;
+            return list.map((x) => (x.id === item.id ? item : x));
+          }
+          return [item, ...list];
         });
-        broadcastPortalChange(resource, "upsert", saved.id);
+        try {
+          const saved = await campusApi.upsert(resource, item);
+          applyLiveSlice(storeKey, (list) => {
+            const exists = list.some((x) => x.id === saved.id);
+            return exists ? list.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...list];
+          });
+          broadcastPortalChange(resource, "upsert", saved.id);
+          return saved;
+        } catch (err) {
+          applyLiveSlice(storeKey, (list) => {
+            if (hadPrevious && previousItem) {
+              return list.map((x) => (x.id === item.id ? previousItem : x));
+            }
+            return list.filter((x) => x.id !== item.id);
+          });
+          throw err;
+        }
       } else {
         setPreviewStore((prev) => {
           const list = prev[storeKey];
@@ -76,6 +98,7 @@ export function useCampusActions(p) {
             [storeKey]: exists ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list],
           };
         });
+        return item;
       }
     },
     [applyLiveSlice, isLive, setPreviewStore]
@@ -158,8 +181,9 @@ export function useCampusActions(p) {
   const bulkUpdateStudents = useCallback(
     async (ids, patch) => {
       const targets = students.filter((s) => ids.includes(s.id));
-      for (const s of targets) {
-        await upsertEntity("students", "students", { ...s, ...patch });
+      for (let i = 0; i < targets.length; i += 6) {
+        const chunk = targets.slice(i, i + 6);
+        await Promise.all(chunk.map((s) => upsertEntity("students", "students", { ...s, ...patch })));
       }
       pushToast(`Updated ${targets.length} students.`, "success");
     },
@@ -198,8 +222,9 @@ export function useCampusActions(p) {
 
   const importStudentsBatch = useCallback(
     async (list) => {
-      for (const s of list) {
-        await upsertEntity("students", "students", s);
+      for (let i = 0; i < list.length; i += 6) {
+        const chunk = list.slice(i, i + 6);
+        await Promise.all(chunk.map((s) => upsertEntity("students", "students", s)));
       }
       pushToast(`Imported ${list.length} students.`, "success");
     },
@@ -210,7 +235,7 @@ export function useCampusActions(p) {
     async (assignment, notify = false) => {
       await upsertEntity("assignments", "assignments", assignment);
       if (notify && assignment.status === "published") {
-        await emitNotification({
+        void emitNotification({
           title: "New Assignment Published",
           message: `${assignment.title} (${assignment.batchName})`,
           type: "assignment",
@@ -242,7 +267,7 @@ export function useCampusActions(p) {
     async (submission) => {
       const enriched = { ...submission, studentUid: submission.studentUid || account?.uid };
       await upsertEntity("submissions", "submissions", enriched);
-      await emitNotification({
+      void emitNotification({
         title: "New Submission Received",
         message: `${enriched.studentName} submitted ${enriched.projectTitle}`,
         type: "submission",
@@ -284,7 +309,7 @@ export function useCampusActions(p) {
         evaluatedAt: new Date().toISOString(),
         checked: true,
       });
-      await emitNotification({
+      void emitNotification({
         title: "Submission Evaluated",
         message: `Your project "${target.projectTitle}" was marked ${updates.evaluationStatus.replace("_", " ")}.`,
         type: updates.evaluationStatus === "revision_requested" ? "revision" : "grade",
@@ -302,7 +327,7 @@ export function useCampusActions(p) {
     async (announcement, notify = false) => {
       await upsertEntity("announcements", "announcements", announcement);
       if (notify && announcement.status === "published") {
-        await emitNotification({
+        void emitNotification({
           title: announcement.title,
           message: announcement.body.slice(0, 140),
           type: "announcement",
@@ -384,15 +409,39 @@ export function useCampusActions(p) {
     async (id) => {
       const target = notifications.find((n) => n.id === id);
       if (!target || target.read) return;
-      await upsertEntity("notifications", "notifications", { ...target, read: true });
+      const updated = { ...target, read: true };
+      if (isLive) {
+        applyLiveSlice("notifications", (list) =>
+          list.map((n) => (n.id === id ? updated : n))
+        );
+        await campusApi.upsert("notifications", updated).catch(() => {});
+        broadcastPortalChange("notifications", "upsert", id);
+      } else {
+        setPreviewStore((prev) => ({
+          ...prev,
+          notifications: prev.notifications.map((n) => (n.id === id ? updated : n)),
+        }));
+      }
     },
-    [notifications, upsertEntity]
+    [applyLiveSlice, isLive, notifications, setPreviewStore]
   );
 
   const markAllNotificationsRead = useCallback(async () => {
     const unread = notifications.filter((n) => !n.read);
-    await Promise.all(unread.map((n) => upsertEntity("notifications", "notifications", { ...n, read: true })));
-  }, [notifications, upsertEntity]);
+    if (unread.length === 0) return;
+    if (isLive) {
+      applyLiveSlice("notifications", (list) => list.map((n) => (n.read ? n : { ...n, read: true })));
+      await Promise.all(
+        unread.map((n) => campusApi.upsert("notifications", { ...n, read: true }).catch(() => null))
+      );
+      broadcastPortalChange("notifications", "bulk-read", String(unread.length));
+    } else {
+      setPreviewStore((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) => (n.read ? n : { ...n, read: true })),
+      }));
+    }
+  }, [applyLiveSlice, isLive, notifications, setPreviewStore]);
 
   const saveSettings = useCallback(
     async (next) => {
