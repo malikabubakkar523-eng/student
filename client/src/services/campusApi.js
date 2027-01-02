@@ -5,7 +5,19 @@ const campusApi = {
       method: "POST",
       body: JSON.stringify({ email, password })
     });
-    setAuthToken(data.token);
+    if (data?.token && !data?.requiresTwoFactor) {
+      setAuthToken(data.token);
+    }
+    return data;
+  },
+  verifyTwoFactorLogin: async (challengeToken, pin) => {
+    const data = await apiRequest("/auth/2fa/verify-login", {
+      method: "POST",
+      body: JSON.stringify({ challengeToken, pin })
+    });
+    if (data?.token) {
+      setAuthToken(data.token);
+    }
     return data;
   },
   loginWithTwoFactorPin: async (email, pin) => {
@@ -25,7 +37,9 @@ const campusApi = {
       method: "POST",
       body: JSON.stringify({ email, password })
     });
-    setAuthToken(data.token);
+    if (data?.token && !data?.requiresTwoFactor) {
+      setAuthToken(data.token);
+    }
     return data;
   },
   logout: () => apiRequest("/auth/logout", { method: "POST" }),

@@ -18,12 +18,14 @@ import {
   revokeOtherSessions,
   revokeSession,
   setupTwoFactorPin,
+  verifyTwoFactorLogin,
 } from './auth.controller.js';
 
 const router = Router();
 
 router.post('/login', authRateLimiter, login);
 router.post('/admin-login', authRateLimiter, adminLogin);
+router.post('/2fa/verify-login', authRateLimiter, verifyTwoFactorLogin);
 router.post('/2fa/login', authRateLimiter, loginWithTwoFactorPin);
 router.post('/2fa/reset-password', authRateLimiter, resetPasswordWithTwoFactorPin);
 router.post('/forgot-password', authRateLimiter, forgotPassword);

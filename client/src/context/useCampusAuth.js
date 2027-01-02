@@ -171,8 +171,20 @@ function useCampusAuth(params) {
         return { ok: false, error: `Too many failed attempts. Wait ${throttle.retryAfterSec}s.` };
       }
       try {
-        const { account: me } = await campusApi.login(cleanEmail, password);
+        const res = await campusApi.login(cleanEmail, password);
         sharedLoginThrottle.recordSuccess("student", cleanEmail);
+        if (res?.requiresTwoFactor && res?.challengeToken) {
+          logSecurityEvent("login_2fa_challenge", { email: redactEmail(cleanEmail) });
+          return {
+            ok: false,
+            requiresTwoFactor: true,
+            challengeToken: res.challengeToken,
+            email: res.email || cleanEmail,
+            displayName: res.displayName || "",
+            activeDeviceCount: res.activeDeviceCount || 0
+          };
+        }
+        const me = res.account;
         writeCachedAccount(me);
         setAccount(me);
         setMode("live");
@@ -185,6 +197,46 @@ function useCampusAuth(params) {
         sharedLoginThrottle.recordFailure("student", cleanEmail);
         logSecurityEvent("login_failure", { email: redactEmail(cleanEmail) });
         return { ok: false, error: err instanceof Error ? err.message : "Sign-in failed." };
+      }
+    },
+    [loadBootstrap, pushToast, setAccount, setDbConnected, setMode]
+  );
+
+  const completeTwoFactorLogin = useCallback(
+    async (challengeToken, pin, emailForThrottle = "") => {
+      const digits = String(pin || "").replace(/[\s-]/g, "");
+      if (!challengeToken) {
+        return {
+          ok: false,
+          expired: true,
+          error: "Verification session expired. Enter your email and password again."
+        };
+      }
+      if (!/^\d{16}$/.test(digits)) {
+        return { ok: false, error: "Enter your exact 16-digit 2-Step Verification passcode." };
+      }
+      const key = String(emailForThrottle || "session").trim().toLowerCase();
+      const throttle = sharedLoginThrottle.check("2fa_challenge", key);
+      if (!throttle.allowed) {
+        return { ok: false, error: `Too many wrong passcodes. Wait ${throttle.retryAfterSec}s.` };
+      }
+      try {
+        const res = await campusApi.verifyTwoFactorLogin(challengeToken, digits);
+        const me = res.account;
+        sharedLoginThrottle.recordSuccess("2fa_challenge", key);
+        writeCachedAccount(me);
+        setAccount(me);
+        setMode("live");
+        setDbConnected(true);
+        await loadBootstrap();
+        logSecurityEvent("login_2fa_verified", { email: redactEmail(me?.email || key), role: me?.role });
+        pushToast(`2-Step Verification complete. Welcome, ${me.displayName}!`, "success");
+        return { ok: true };
+      } catch (err) {
+        sharedLoginThrottle.recordFailure("2fa_challenge", key);
+        const msg = formatTwoFactorError(err, "Incorrect 16-digit 2-Step Verification passcode.");
+        const expired = Boolean(err?.status === 401 && /expired|missing/i.test(String(err?.message || "")));
+        return { ok: false, expired, error: msg };
       }
     },
     [loadBootstrap, pushToast, setAccount, setDbConnected, setMode]
@@ -249,8 +301,20 @@ function useCampusAuth(params) {
         return { ok: false, error: `Too many failed attempts. Wait ${throttle.retryAfterSec}s.` };
       }
       try {
-        const { account: me } = await campusApi.adminLogin(cleanEmail, password);
+        const res = await campusApi.adminLogin(cleanEmail, password);
         sharedLoginThrottle.recordSuccess("admin", cleanEmail);
+        if (res?.requiresTwoFactor && res?.challengeToken) {
+          logSecurityEvent("admin_login_2fa_challenge", { email: redactEmail(cleanEmail) });
+          return {
+            ok: false,
+            requiresTwoFactor: true,
+            challengeToken: res.challengeToken,
+            email: res.email || cleanEmail,
+            displayName: res.displayName || "",
+            activeDeviceCount: res.activeDeviceCount || 0
+          };
+        }
+        const me = res.account;
         writeCachedAccount(me);
         setAccount(me);
         setMode("live");
@@ -622,6 +686,7 @@ function useCampusAuth(params) {
     previewTwoFactor,
     loginWithGoogle,
     loginWithEmailPassword,
+    completeTwoFactorLogin,
     loginWithTwoFactorPin,
     resetPasswordWithTwoFactorPin,
     loginAdminWithEmailPassword,

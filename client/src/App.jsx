@@ -1,7 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { CampusProvider, useCampus, useCampusOverlay } from "./context/CampusContext";
 import { ConfirmDialog, PushNotificationStack, ToastContainer } from "./components/ui/Primitives";
+import { LandingWebsite } from "./components/marketing/LandingWebsite";
+import { SignInScreen } from "./components/auth/SignInScreen";
 import { resolveNotificationTarget } from "./utils/academicLogic";
+import { lazyWithRetry } from "./utils/chunkRecovery";
 import {
   STUDENT_PAGE_STORAGE_KEY,
   TEACHER_PAGE_STORAGE_KEY,
@@ -13,91 +16,86 @@ import {
   readInitialTeacherPage,
   resolveRouteFromLocation
 } from "./appRouting";
-const LandingWebsite = lazy(
-  () => import("./components/marketing/LandingWebsite").then((m) => ({ default: m.LandingWebsite }))
-);
-const SignInScreen = lazy(
-  () => import("./components/auth/SignInScreen").then((m) => ({ default: m.SignInScreen }))
-);
-const AdminLoginScreen = lazy(
+const lazyRetry = (importer) => lazyWithRetry(lazy, importer);
+const AdminLoginScreen = lazyRetry(
   () => import("./components/auth/AdminLoginScreen").then((m) => ({ default: m.AdminLoginScreen }))
 );
-const ResetPasswordPage = lazy(
+const ResetPasswordPage = lazyRetry(
   () => import("./components/auth/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage }))
 );
-const PortalShell = lazy(
+const PortalShell = lazyRetry(
   () => import("./components/layout/PortalShell").then((m) => ({ default: m.PortalShell }))
 );
-const ShareableFormView = lazy(
+const ShareableFormView = lazyRetry(
   () => import("./components/forms/ShareableFormView").then((m) => ({ default: m.ShareableFormView }))
 );
-const CreateAssignmentModal = lazy(
+const CreateAssignmentModal = lazyRetry(
   () => import("./components/teacher/CreateAssignmentModal").then((m) => ({
     default: m.CreateAssignmentModal
   }))
 );
-const TeacherDashboard = lazy(
+const TeacherDashboard = lazyRetry(
   () => import("./components/teacher/TeacherDashboard").then((m) => ({ default: m.TeacherDashboard }))
 );
-const TeacherClasses = lazy(
+const TeacherClasses = lazyRetry(
   () => import("./components/teacher/TeacherClasses").then((m) => ({ default: m.TeacherClasses }))
 );
-const TeacherAssignments = lazy(
+const TeacherAssignments = lazyRetry(
   () => import("./components/teacher/TeacherAssignments").then((m) => ({ default: m.TeacherAssignments }))
 );
-const TeacherSubmittedAssignments = lazy(
+const TeacherSubmittedAssignments = lazyRetry(
   () => import("./components/teacher/TeacherSubmittedAssignments").then((m) => ({
     default: m.TeacherSubmittedAssignments
   }))
 );
-const TeacherAnnouncements = lazy(
+const TeacherAnnouncements = lazyRetry(
   () => import("./components/teacher/TeacherAnnouncements").then((m) => ({
     default: m.TeacherAnnouncements
   }))
 );
-const TeacherForms = lazy(
+const TeacherForms = lazyRetry(
   () => import("./components/teacher/TeacherForms").then((m) => ({ default: m.TeacherForms }))
 );
-const TeacherStudents = lazy(
+const TeacherStudents = lazyRetry(
   () => import("./components/teacher/TeacherStudents").then((m) => ({ default: m.TeacherStudents }))
 );
-const TeacherReports = lazy(
+const TeacherReports = lazyRetry(
   () => import("./components/teacher/TeacherReports").then((m) => ({ default: m.TeacherReports }))
 );
-const TeacherStaff = lazy(
+const TeacherStaff = lazyRetry(
   () => import("./components/teacher/TeacherStaff").then((m) => ({ default: m.TeacherStaff }))
 );
-const TeacherSettings = lazy(
+const TeacherSettings = lazyRetry(
   () => import("./components/teacher/TeacherSettings").then((m) => ({ default: m.TeacherSettings }))
 );
-const TeacherAttendance = lazy(
+const TeacherAttendance = lazyRetry(
   () => import("./components/teacher/TeacherAttendance").then((m) => ({ default: m.TeacherAttendance }))
 );
-const TeacherSessions = lazy(
+const TeacherSessions = lazyRetry(
   () => import("./components/teacher/TeacherSessions").then((m) => ({ default: m.TeacherSessions }))
 );
-const AssignmentDetailView = lazy(
+const AssignmentDetailView = lazyRetry(
   () => import("./components/teacher/AssignmentDetailView").then((m) => ({ default: m.AssignmentDetailView }))
 );
-const StudentDashboard = lazy(
+const StudentDashboard = lazyRetry(
   () => import("./components/student/StudentDashboard").then((m) => ({ default: m.StudentDashboard }))
 );
-const StudentAssignments = lazy(
+const StudentAssignments = lazyRetry(
   () => import("./components/student/StudentAssignments").then((m) => ({ default: m.StudentAssignments }))
 );
-const StudentForms = lazy(
+const StudentForms = lazyRetry(
   () => import("./components/student/StudentForms").then((m) => ({ default: m.StudentForms }))
 );
-const StudentResults = lazy(
+const StudentResults = lazyRetry(
   () => import("./components/student/StudentResults").then((m) => ({ default: m.StudentResults }))
 );
-const StudentAnnouncements = lazy(
+const StudentAnnouncements = lazyRetry(
   () => import("./components/student/StudentAnnouncements").then((m) => ({ default: m.StudentAnnouncements }))
 );
-const StudentProfilePage = lazy(
+const StudentProfilePage = lazyRetry(
   () => import("./components/student/StudentProfilePage").then((m) => ({ default: m.StudentProfilePage }))
 );
-const TwoFactorPromptModal = lazy(
+const TwoFactorPromptModal = lazyRetry(
   () => import("./components/security/TwoFactorPromptModal").then((m) => ({ default: m.TwoFactorPromptModal }))
 );
 const ShellFallback = () => <div className="min-h-screen bg-[#FFFFFF]" aria-hidden="true" />;

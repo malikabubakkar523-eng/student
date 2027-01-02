@@ -24,15 +24,22 @@ function formatPin16(raw) {
 }
 
 export function SignInScreen({ onBackToWebsite }) {
-  const { loginWithEmailPassword, loginWithTwoFactorPin, resetPasswordWithTwoFactorPin } = useCampus();
+  const {
+    loginWithEmailPassword,
+    completeTwoFactorLogin,
+    loginWithTwoFactorPin,
+    resetPasswordWithTwoFactorPin
+  } = useCampus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pin16, setPin16] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showChallengePin, setShowChallengePin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [view, setView] = useState("password"); // "password" | "forgot" | "twofactor" | "twofactor_reset"
+  const [view, setView] = useState("password"); // "password" | "challenge" | "forgot" | "twofactor" | "twofactor_reset"
+  const [pendingChallenge, setPendingChallenge] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
 
@@ -47,7 +54,49 @@ export function SignInScreen({ onBackToWebsite }) {
     setSubmitting(true);
     try {
       const res = await loginWithEmailPassword(email, password);
-      if (!res.ok) setErrorMsg(res.error || "Could not sign in.");
+      if (res.requiresTwoFactor && res.challengeToken) {
+        setPendingChallenge({
+          challengeToken: res.challengeToken,
+          email: res.email || email.trim().toLowerCase(),
+          displayName: res.displayName || "",
+          activeDeviceCount: res.activeDeviceCount || 0
+        });
+        setPassword("");
+        setPin16("");
+        setShowChallengePin(false);
+        setView("challenge");
+      } else if (!res.ok) {
+        setErrorMsg(res.error || "Could not sign in.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleChallengeSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const digits = pin16.replace(/\D/g, "");
+    if (digits.length !== 16) {
+      setErrorMsg("Enter your exact 16-digit 2-Step Verification passcode to continue.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await completeTwoFactorLogin(
+        pendingChallenge?.challengeToken,
+        digits,
+        pendingChallenge?.email || email
+      );
+      if (!res.ok) {
+        setErrorMsg(res.error || "Incorrect 16-digit 2-Step Verification passcode.");
+        if (res.expired) {
+          setPendingChallenge(null);
+          setPin16("");
+          setView("password");
+        }
+      }
     } finally {
       setSubmitting(false);
     }
@@ -200,26 +249,119 @@ export function SignInScreen({ onBackToWebsite }) {
         <div className="w-full max-w-[420px] mx-auto my-8 smit-panel-in">
           <div className="mb-6">
             <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F274A]">
-              {view === "forgot"
-                ? "Reset Password"
-                : view === "twofactor"
-                  ? "Sign In with 2-Step Passcode"
-                  : view === "twofactor_reset"
-                    ? "Reset via 2-Step Passcode"
-                    : "Student Sign In"}
+              {view === "challenge"
+                ? "2-Step Verification"
+                : view === "forgot"
+                  ? "Reset Password"
+                  : view === "twofactor"
+                    ? "Sign In with 2-Step Passcode"
+                    : view === "twofactor_reset"
+                      ? "Reset via 2-Step Passcode"
+                      : "Student Sign In"}
             </h2>
             <p className="mt-1.5 text-sm text-[#526F99]">
-              {view === "forgot"
-                ? "Verify your email with a 6-digit code sent via Gmail."
-                : view === "twofactor"
-                  ? "Forgot your password? Enter your 16-digit 2-Step Verification passcode."
-                  : view === "twofactor_reset"
-                    ? "Verify your 16-digit passcode to set a brand-new password."
-                    : "Enter your registered SMIT Edu email and password."}
+              {view === "challenge"
+                ? "Password verified. Enter your 16-digit 2-Step Verification passcode to open your Student Portal."
+                : view === "forgot"
+                  ? "Verify your email with a 6-digit code sent via Gmail."
+                  : view === "twofactor"
+                    ? "Forgot your password? Enter your 16-digit 2-Step Verification passcode."
+                    : view === "twofactor_reset"
+                      ? "Verify your 16-digit passcode to set a brand-new password."
+                      : "Enter your registered SMIT Edu email and password."}
             </p>
           </div>
 
-          {view === "forgot" ? (
+          {view === "challenge" ? (
+            <div className="space-y-4 smit-panel-in">
+              <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] p-3.5 flex items-start gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#0066FF] text-white flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 text-xs text-[#1E3A6B] leading-relaxed">
+                  <div className="font-bold text-[#0F274A] truncate">
+                    {pendingChallenge?.displayName || pendingChallenge?.email || email}
+                  </div>
+                  <div className="text-[#476285] truncate">{pendingChallenge?.email || email}</div>
+                  {pendingChallenge?.activeDeviceCount > 0 ? (
+                    <p className="mt-1 text-[11.5px] text-[#1D4ED8] font-medium">
+                      Active on {pendingChallenge.activeDeviceCount} other device{pendingChallenge.activeDeviceCount === 1 ? "" : "s"}. Confirm your 16-digit passcode to authorize this sign-in.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[11.5px] text-[#39557D]">
+                      2-Step Verification protects your account on every sign-in.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {errorMsg && (
+                <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs leading-relaxed text-[#991B1B]">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleChallengeSubmit} className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="tfa-challenge-pin" className="block text-xs font-semibold text-[#1E3A6B]">
+                      16-Digit 2-Step Verification Passcode
+                    </label>
+                    <span className="font-mono text-[11px] text-[#6B82A3] tabular-nums">
+                      {pin16.replace(/\D/g, "").length}/16
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <ShieldCheck className="w-4 h-4 text-[#0066FF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="tfa-challenge-pin"
+                      type={showChallengePin ? "text" : "password"}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      value={pin16}
+                      onChange={(e) => setPin16(formatPin16(e.target.value))}
+                      placeholder="0000-0000-0000-0000"
+                      className="w-full pl-10 pr-10 py-2.5 text-sm font-mono tracking-[0.12em] rounded-xl bg-[#F8FBFF] border border-[#BFDBFE] text-[#0F274A] placeholder:text-[#94A3B8] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowChallengePin((v) => !v)}
+                      aria-label={showChallengePin ? "Hide 16-digit passcode" : "Show 16-digit passcode"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B82A3] hover:text-[#0F274A] cursor-pointer"
+                    >
+                      {showChallengePin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl transition-all disabled:opacity-60 cursor-pointer shadow-[0_8px_18px_rgba(0,102,255,0.22)]"
+                >
+                  {submitting ? "Verifying Passcode\u2026" : "Verify & Open Portal"}
+                </button>
+              </form>
+
+              <div className="pt-2 flex items-center justify-between text-xs border-t border-[#E5EEFA]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingChallenge(null);
+                    setPin16("");
+                    setErrorMsg(null);
+                    setView("password");
+                  }}
+                  className="font-semibold text-[#39557D] hover:text-[#0066FF] cursor-pointer"
+                >
+                  ← Cancel &amp; go back
+                </button>
+                <span className="text-[11px] text-[#6B82A3]">Portal locked until verified</span>
+              </div>
+            </div>
+          ) : view === "forgot" ? (
             <div className="space-y-4">
               <ForgotPasswordPanel initialEmail={email} onBack={() => setView("password")} />
               <div className="pt-2 border-t border-[#E5EEFA] text-center">

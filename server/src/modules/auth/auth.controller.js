@@ -3,7 +3,12 @@ import bcrypt from 'bcryptjs';
 import { StaffAdmin } from '../../models/StaffAdmin.model.js';
 import { Student } from '../../models/Student.model.js';
 import { User } from '../../models/User.model.js';
-import { isBootstrappedAdminEmail, signAuthToken } from '../../middlewares/auth.middleware.js';
+import {
+  isBootstrappedAdminEmail,
+  signAuthToken,
+  signTwoFactorChallengeToken,
+  verifyTwoFactorChallengeToken,
+} from '../../middlewares/auth.middleware.js';
 import { AppError } from '../../utils/AppError.js';
 import { resolveRequestPortalOrigin } from '../../utils/requestOrigin.js';
 import { sendSuccess } from '../../utils/responseHandler.js';
@@ -103,9 +108,69 @@ export async function login(req, res, next) {
       throw new AppError('Email and password are required.', 400);
     }
 
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const user = await User.findOne({ email }).select('+passwordHash +twoFactorPinHash');
     if (!user || !(await user.comparePassword(password))) {
       throw new AppError('Invalid email or password.', 401);
+    }
+
+    if (user.twoFactorEnabled && user.twoFactorPinHash) {
+      const challengeToken = signTwoFactorChallengeToken(user, 'student');
+      const activeDeviceCount = Array.isArray(user.activeSessions) ? user.activeSessions.length : 0;
+      return sendSuccess(res, {
+        requiresTwoFactor: true,
+        challengeToken,
+        email: user.email,
+        displayName: user.displayName,
+        activeDeviceCount,
+        hasOtherActiveDevices: activeDeviceCount > 0,
+      });
+    }
+
+    const { token, sid } = await registerSession(user, req);
+    return sendSuccess(res, { token, sessionId: sid, account: user.toJSON() });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function verifyTwoFactorLogin(req, res, next) {
+  try {
+    const challengeToken = String(req.body?.challengeToken || '').trim();
+    const pin = normalizePin(req.body?.pin);
+    if (!challengeToken) {
+      throw new AppError('Verification session is missing. Please sign in with your email and password again.', 400);
+    }
+    if (!PIN_16_RE.test(pin)) {
+      throw new AppError('Enter your exact 16-digit 2-Step Verification passcode.', 400);
+    }
+
+    let payload;
+    try {
+      payload = verifyTwoFactorChallengeToken(challengeToken);
+    } catch {
+      throw new AppError('2-Step Verification session expired. Please enter your email and password again.', 401);
+    }
+
+    const user = await User.findOne({ uid: payload.uid }).select('+twoFactorPinHash');
+    if (!user || !user.twoFactorEnabled || !user.twoFactorPinHash) {
+      throw new AppError('2-Step Verification is not active on this account.', 401);
+    }
+
+    if (payload.portal === 'teacher') {
+      const staff = await StaffAdmin.findOne({ email: user.email, status: 'active' });
+      const isAllowed = user.role === 'teacher' || Boolean(staff) || isBootstrappedAdminEmail(user.email);
+      if (!isAllowed) {
+        throw new AppError('Access denied. This account does not have faculty/admin privileges.', 403);
+      }
+      if (user.role !== 'teacher') {
+        user.role = 'teacher';
+        user.profileCompleted = true;
+      }
+    }
+
+    const valid = await user.compareTwoFactorPin(pin);
+    if (!valid) {
+      throw new AppError('Incorrect 16-digit 2-Step Verification passcode. Sign-in blocked.', 401);
     }
 
     const { token, sid } = await registerSession(user, req);
@@ -180,7 +245,7 @@ export async function adminLogin(req, res, next) {
       throw new AppError('Admin email and password are required.', 400);
     }
 
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const user = await User.findOne({ email }).select('+passwordHash +twoFactorPinHash');
     if (!user || !(await user.comparePassword(password))) {
       throw new AppError('Invalid admin email or password.', 401);
     }
@@ -189,6 +254,19 @@ export async function adminLogin(req, res, next) {
     const isAllowed = user.role === 'teacher' || Boolean(staff) || isBootstrappedAdminEmail(email);
     if (!isAllowed) {
       throw new AppError('Access denied. This account does not have faculty/admin privileges.', 403);
+    }
+
+    if (user.twoFactorEnabled && user.twoFactorPinHash) {
+      const challengeToken = signTwoFactorChallengeToken(user, 'teacher');
+      const activeDeviceCount = Array.isArray(user.activeSessions) ? user.activeSessions.length : 0;
+      return sendSuccess(res, {
+        requiresTwoFactor: true,
+        challengeToken,
+        email: user.email,
+        displayName: user.displayName,
+        activeDeviceCount,
+        hasOtherActiveDevices: activeDeviceCount > 0,
+      });
     }
 
     if (user.role !== 'teacher') {

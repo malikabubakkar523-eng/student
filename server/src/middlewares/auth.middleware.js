@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.model.js';
 import { AppError } from '../utils/AppError.js';
@@ -16,9 +17,32 @@ function getJwtSecret() {
 
 export function signAuthToken(user, sid = '') {
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
-  const payload = { uid: user.uid, role: user.role, email: user.email };
+  const payload = { uid: user.uid, role: user.role, email: user.email, purpose: 'access' };
   if (sid) payload.sid = sid;
   return jwt.sign(payload, getJwtSecret(), { expiresIn });
+}
+
+export function signTwoFactorChallengeToken(user, portal = 'student') {
+  const jti = crypto.randomBytes(8).toString('hex');
+  return jwt.sign(
+    {
+      uid: user.uid,
+      email: user.email,
+      portal: portal === 'teacher' ? 'teacher' : 'student',
+      purpose: '2fa_challenge',
+      jti,
+    },
+    getJwtSecret(),
+    { expiresIn: '5m' }
+  );
+}
+
+export function verifyTwoFactorChallengeToken(token) {
+  const payload = jwt.verify(String(token || ''), getJwtSecret());
+  if (!payload || payload.purpose !== '2fa_challenge' || !payload.uid) {
+    throw new AppError('Invalid verification challenge.', 401);
+  }
+  return payload;
 }
 
 export async function optionalAuth(req, _res, next) {
@@ -29,6 +53,7 @@ export async function optionalAuth(req, _res, next) {
     if (!token) return next();
 
     const payload = jwt.verify(token, getJwtSecret());
+    if (payload.purpose && payload.purpose !== 'access') return next();
     const user = await User.findOne({ uid: payload.uid });
     if (user) {
       if (payload.sid && Array.isArray(user.activeSessions) && user.activeSessions.length > 0) {
@@ -59,6 +84,9 @@ export async function requireAuth(req, _res, next) {
       payload = jwt.verify(token, getJwtSecret());
     } catch {
       return next(new AppError('Invalid or expired session. Please sign in again.', 401));
+    }
+    if (payload.purpose && payload.purpose !== 'access') {
+      return next(new AppError('Complete 2-Step Verification before accessing your account.', 401));
     }
 
     const user = await User.findOne({ uid: payload.uid });

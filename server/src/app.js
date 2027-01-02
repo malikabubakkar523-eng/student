@@ -52,13 +52,29 @@ app.use('/api/v1', portalCrudRoutes);
 app.use('/api', notFoundHandler);
 
 if (fs.existsSync(clientDistDir)) {
-  app.use(express.static(clientDistDir));
-  app.get('*', (_req, res) => {
-    if (fs.existsSync(clientIndexHtml)) {
-      res.sendFile(clientIndexHtml);
-    } else {
-      res.status(404).send('Client build not found. Run npm run build.');
+  app.use(
+    express.static(clientDistDir, {
+      setHeaders(res, filePath) {
+        if (filePath.endsWith(`${path.sep}index.html`) || filePath.endsWith('/index.html')) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes('/assets/')) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    })
+  );
+  app.get('*', (req, res) => {
+    if (
+      req.path.startsWith('/assets/') ||
+      /\.(js|mjs|css|map|png|jpe?g|webp|svg|ico|woff2?|json)$/i.test(req.path)
+    ) {
+      return res.status(404).type('text/plain').send('Asset not found');
     }
+    if (fs.existsSync(clientIndexHtml)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      return res.sendFile(clientIndexHtml);
+    }
+    return res.status(404).send('Client build not found. Run npm run build.');
   });
 }
 
