@@ -3,28 +3,43 @@ import {
   AlertCircle,
   ArrowLeft,
   Award,
+  CheckCircle2,
   CheckSquare,
   ClipboardList,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   Mail,
+  ShieldCheck,
 } from "lucide-react";
 import { useCampus } from "../../context/CampusContext";
+import { LOGIN_HERO_IMAGE } from "../../data/seedData";
+import { validatePasswordStrength } from "../../utils/security";
 import { ForgotPasswordPanel } from "./ForgotPasswordPanel";
 
+function formatPin16(raw) {
+  const digits = String(raw || "").replace(/\D/g, "").slice(0, 16);
+  return digits.replace(/(\d{4})(?=\d)/g, "$1-");
+}
+
 export function SignInScreen({ onBackToWebsite }) {
-  const { loginWithEmailPassword } = useCampus();
+  const { loginWithEmailPassword, loginWithTwoFactorPin, resetPasswordWithTwoFactorPin } = useCampus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [pin16, setPin16] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
+  const [view, setView] = useState("password"); // "password" | "forgot" | "twofactor" | "twofactor_reset"
   const [errorMsg, setErrorMsg] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
-  const handleSubmit = async (e) => {
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg(null);
+    setSuccessMsg(null);
     if (!email.trim() || !password) {
       setErrorMsg("Please enter both your email address and password.");
       return;
@@ -38,18 +53,83 @@ export function SignInScreen({ onBackToWebsite }) {
     }
   };
 
+  const handleTwoFactorLogin = async (e) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const digits = pin16.replace(/\D/g, "");
+    if (!email.trim() || digits.length !== 16) {
+      setErrorMsg("Enter your email and exact 16-digit 2-Step Verification passcode.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await loginWithTwoFactorPin(email, digits);
+      if (!res.ok) setErrorMsg(res.error || "Invalid 16-digit passcode.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleTwoFactorResetPassword = async (e) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const digits = pin16.replace(/\D/g, "");
+    if (!email.trim() || digits.length !== 16) {
+      setErrorMsg("Enter your email and exact 16-digit 2-Step Verification passcode.");
+      return;
+    }
+    const strength = validatePasswordStrength(newPassword);
+    if (!strength.valid) {
+      setErrorMsg(strength.errors[0] || "Choose a stronger password.");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setErrorMsg("New password and confirmation do not match.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await resetPasswordWithTwoFactorPin(email, digits, newPassword);
+      if (!res.ok) {
+        setErrorMsg(res.error || "Could not reset password.");
+      } else {
+        setSuccessMsg("Password updated! You can now sign in with your new password.");
+        setPassword("");
+        setNewPassword("");
+        setConfirmNewPassword("");
+        setView("password");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#FFFFFF] text-[#0F274A]">
-      <div className="relative lg:w-[50%] min-h-[240px] lg:min-h-screen flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B1B34] via-[#0F274A] to-[#1D4ED8]">
+      {/* Left Campus Photo Panel */}
+      <div className="relative lg:w-[50%] min-h-[250px] lg:min-h-screen flex flex-col justify-between overflow-hidden bg-[#0B1B34]">
+        <img
+          src={LOGIN_HERO_IMAGE}
+          alt="SMIT Edu students walking past the modern glass campus building"
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
+          className="absolute inset-0 w-full h-full object-cover object-center scale-[1.01] transition-transform duration-700"
+        />
         <div
           aria-hidden="true"
-          className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_20%_20%,rgba(147,197,253,0.45),transparent_55%),radial-gradient(circle_at_80%_75%,rgba(59,130,246,0.35),transparent_50%)]"
+          className="absolute inset-0 bg-gradient-to-br from-[#08152C]/88 via-[#0F274A]/72 to-[#0052D6]/68"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/70 via-transparent to-[#0B1220]/20" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#061024]/90 via-transparent to-[#08152C]/45"
+        />
 
         <div className="relative z-10 p-6 sm:p-10 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-white text-[#1D4ED8] flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-white text-[#0066FF] flex items-center justify-center shrink-0 shadow-md">
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 3L3 8l9 5 9-5-9-5z" />
                 <path d="M6 10.5v5.2c0 .6.4 1.2 1 1.5 3.1 1.7 6.9 1.7 10 0 .6-.3 1-.9 1-1.5v-5.2" />
@@ -57,16 +137,18 @@ export function SignInScreen({ onBackToWebsite }) {
             </div>
             <span className="font-display text-lg font-bold tracking-tight text-white">SMIT Edu</span>
           </div>
-          <span className="hidden sm:inline text-xs font-medium text-white/85">SMIT Edu · Campus Portal</span>
+          <span className="hidden sm:inline text-xs font-medium text-white/85 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15">
+            Campus Student Portal
+          </span>
         </div>
 
-        <div className="relative z-10 p-6 sm:p-10 lg:p-14 max-w-xl">
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-[40px] font-bold leading-[1.12] tracking-tight text-white text-balance">
+        <div className="relative z-10 p-6 sm:p-10 lg:p-14 max-w-xl smit-panel-in">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-bold leading-[1.1] tracking-tight text-white text-balance">
             SMIT Edu Student Portal &amp;{" "}
             <span className="font-serif-editorial italic font-normal text-[#BFDBFE]">Academic Hub.</span>
           </h1>
           <p className="mt-4 text-[15px] leading-relaxed text-white/88 max-w-md">
-            Sign in with the email and password issued by your class admin to access assignments, forms, and results.
+            Sign in with your registered email and password—or recover access anytime using your 16-digit 2-Step Verification passcode.
           </p>
 
           <div className="mt-8 hidden sm:grid grid-cols-3 gap-6 pt-6 border-t border-white/20">
@@ -95,6 +177,7 @@ export function SignInScreen({ onBackToWebsite }) {
         </div>
       </div>
 
+      {/* Right Form Panel */}
       <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-white">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-4 min-w-0">
@@ -102,7 +185,7 @@ export function SignInScreen({ onBackToWebsite }) {
               <button
                 type="button"
                 onClick={onBackToWebsite}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#39557D] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#39557D] hover:text-[#0066FF] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Website</span>
@@ -114,33 +197,199 @@ export function SignInScreen({ onBackToWebsite }) {
           </span>
         </div>
 
-        <div className="w-full max-w-[400px] mx-auto my-8">
-          <div className="mb-7">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-[#0F274A]">
-              {forgotMode ? "Reset Password" : "Student Sign In"}
+        <div className="w-full max-w-[420px] mx-auto my-8 smit-panel-in">
+          <div className="mb-6">
+            <h2 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F274A]">
+              {view === "forgot"
+                ? "Reset Password"
+                : view === "twofactor"
+                  ? "Sign In with 2-Step Passcode"
+                  : view === "twofactor_reset"
+                    ? "Reset via 2-Step Passcode"
+                    : "Student Sign In"}
             </h2>
             <p className="mt-1.5 text-sm text-[#526F99]">
-              {forgotMode
+              {view === "forgot"
                 ? "Verify your email with a 6-digit code sent via Gmail."
-                : "Enter your registered SMIT Edu email and password."}
+                : view === "twofactor"
+                  ? "Forgot your password? Enter your 16-digit 2-Step Verification passcode."
+                  : view === "twofactor_reset"
+                    ? "Verify your 16-digit passcode to set a brand-new password."
+                    : "Enter your registered SMIT Edu email and password."}
             </p>
           </div>
 
-          {forgotMode ? (
-            <ForgotPasswordPanel initialEmail={email} onBack={() => setForgotMode(false)} />
-          ) : (
+          {view === "forgot" ? (
+            <div className="space-y-4">
+              <ForgotPasswordPanel initialEmail={email} onBack={() => setView("password")} />
+              <div className="pt-2 border-t border-[#E5EEFA] text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setView("twofactor_reset");
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0066FF] hover:underline cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Use my 16-digit 2-Step passcode instead
+                </button>
+              </div>
+            </div>
+          ) : view === "twofactor" || view === "twofactor_reset" ? (
             <>
               {errorMsg && (
-                <div
-                  role="alert"
-                  className="mb-4 flex items-start gap-2.5 p-3.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs leading-relaxed text-[#991B1B]"
-                >
+                <div role="alert" className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs leading-relaxed text-[#991B1B]">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={view === "twofactor" ? handleTwoFactorLogin : handleTwoFactorResetPassword} className="space-y-4">
+                <div>
+                  <label htmlFor="tfa-email" className="block text-xs font-semibold text-[#1E3A6B] mb-1.5">
+                    Registered Email
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#6B82A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="tfa-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your registered email"
+                      className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#C7D7EE] text-[#0F274A] placeholder:text-[#7D95B5] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="tfa-pin" className="block text-xs font-semibold text-[#1E3A6B]">
+                      16-Digit 2-Step Passcode
+                    </label>
+                    <span className="font-mono text-[11px] text-[#6B82A3] tabular-nums">
+                      {pin16.replace(/\D/g, "").length}/16
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <ShieldCheck className="w-4 h-4 text-[#0066FF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="tfa-pin"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={pin16}
+                      onChange={(e) => setPin16(formatPin16(e.target.value))}
+                      placeholder="0000-0000-0000-0000"
+                      className="w-full pl-10 pr-3.5 py-2.5 text-sm font-mono tracking-[0.12em] rounded-xl bg-[#F8FBFF] border border-[#BFDBFE] text-[#0F274A] placeholder:text-[#94A3B8] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                {view === "twofactor_reset" && (
+                  <>
+                    <div>
+                      <label htmlFor="tfa-new-pw" className="block text-xs font-semibold text-[#1E3A6B] mb-1.5">
+                        New Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-[#6B82A3] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="tfa-new-pw"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="8+ chars (uppercase, lowercase, number)"
+                          className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-white border border-[#C7D7EE] text-[#0F274A] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B82A3] hover:text-[#0F274A] cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="tfa-confirm-pw" className="block text-xs font-semibold text-[#1E3A6B] mb-1.5">
+                        Confirm New Password
+                      </label>
+                      <input
+                        id="tfa-confirm-pw"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        placeholder="Re-enter new password"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-white border border-[#C7D7EE] text-[#0F274A] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
+                      />
+                    </div>
+                  </>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl transition-all disabled:opacity-60 cursor-pointer shadow-sm"
+                >
+                  {submitting
+                    ? "Verifying\u2026"
+                    : view === "twofactor"
+                      ? "Verify & Sign In"
+                      : "Update Password"}
+                </button>
+              </form>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setView("password");
+                  }}
+                  className="font-semibold text-[#39557D] hover:text-[#0066FF] cursor-pointer"
+                >
+                  ← Back to password login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setView(view === "twofactor" ? "twofactor_reset" : "twofactor");
+                  }}
+                  className="font-semibold text-[#0066FF] hover:underline cursor-pointer"
+                >
+                  {view === "twofactor" ? "Reset password instead" : "Sign in directly"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs leading-relaxed text-[#991B1B]"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+              {successMsg && (
+                <div
+                  role="status"
+                  className="mb-4 flex items-start gap-2.5 p-3.5 rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] text-xs leading-relaxed text-[#166534]"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
+              <form onSubmit={handlePasswordSubmit} className="space-y-4">
                 <div>
                   <label htmlFor="auth-email" className="block text-xs font-semibold text-[#1E3A6B] mb-1.5">
                     Email Address
@@ -157,7 +406,7 @@ export function SignInScreen({ onBackToWebsite }) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter your registered email"
-                      className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-lg bg-[#FFFFFF] border border-[#C7D7EE] text-[#0F274A] placeholder:text-[#7D95B5] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 outline-none transition-colors"
+                      className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl bg-[#FFFFFF] border border-[#C7D7EE] text-[#0F274A] placeholder:text-[#7D95B5] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
                     />
                   </div>
                 </div>
@@ -169,8 +418,11 @@ export function SignInScreen({ onBackToWebsite }) {
                     </label>
                     <button
                       type="button"
-                      onClick={() => setForgotMode(true)}
-                      className="text-[11.5px] font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                      onClick={() => {
+                        setErrorMsg(null);
+                        setView("forgot");
+                      }}
+                      className="text-[11.5px] font-semibold text-[#0066FF] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -187,7 +439,7 @@ export function SignInScreen({ onBackToWebsite }) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full pl-10 pr-10 py-2.5 text-sm rounded-lg bg-[#FFFFFF] border border-[#C7D7EE] text-[#0F274A] placeholder:text-[#7D95B5] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15 outline-none transition-colors"
+                      className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl bg-[#FFFFFF] border border-[#C7D7EE] text-[#0F274A] placeholder:text-[#7D95B5] focus:border-[#0066FF] focus:ring-2 focus:ring-[#0066FF]/15 outline-none transition-all"
                     />
                     <button
                       type="button"
@@ -203,16 +455,28 @@ export function SignInScreen({ onBackToWebsite }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors disabled:opacity-60 cursor-pointer shadow-sm"
+                  className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 cursor-pointer shadow-[0_8px_18px_rgba(0,102,255,0.22)]"
                 >
                   {submitting ? "Signing in\u2026" : "Sign In"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setView("twofactor");
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-semibold text-[#0052D6] bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] rounded-xl transition-colors cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  Forgot password? Use 16-digit 2-Step Passcode
                 </button>
               </form>
             </>
           )}
 
-          <p className="mt-5 text-[11.5px] text-[#526F99] leading-relaxed bg-[#FFFFFF] border border-[#DCE7F7] rounded-lg p-3">
-            Student accounts are managed by your class administrator. Forgot your password or need access? Ask your class instructor or campus admin to register or reset your account.
+          <p className="mt-5 text-[11.5px] text-[#526F99] leading-relaxed bg-[#F8FBFF] border border-[#DCE7F7] rounded-xl p-3">
+            Student accounts are protected with password history rules, multi-device session controls, and 16-digit 2-Step Verification.
           </p>
         </div>
 

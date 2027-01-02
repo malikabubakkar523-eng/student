@@ -1,15 +1,23 @@
-const BATCH5_HERO_BG_IMAGE = "/src/assets/images/blue_campus_atrium_1798535729959.webp";
-const CAMPUS_HERO_IMAGE = "/src/assets/images/blue_campus_atrium_1798535729959.webp";
-const FACULTY_WORKSPACE_IMAGE = "/src/assets/images/blue_faculty_mentorship_1798535731453.webp";
-const STUDENT_LAB_IMAGE = "/src/assets/images/blue_coding_lab_1798535731447.webp";
-const PRESENTATION_HALL_IMAGE = "/src/assets/images/blue_demo_showcase_1798535731520.webp";
-const CAMPUS_COURTYARD_IMAGE = "/src/assets/images/blue_campus_atrium_1798535729959.webp";
-const SIR_TATHEER_AWARD_IMAGE = "/src/assets/images/sir_tatheer_award_2026.webp";
-const TEACHER_AVATAR_IMAGE = "/src/assets/images/sir_tatheer_avatar.webp";
-const SHAHEER_AVATAR_IMAGE = "/src/assets/images/avatar_shaheer_hussain_1798477057334.webp";
-const STUDENT_AVATAR_M1 = "/src/assets/images/avatar_student_male_1_1798472604944.webp";
-const STUDENT_AVATAR_F1 = "/src/assets/images/avatar_student_female_1_1798472604455.webp";
-const STUDENT_AVATAR_M2 = "/src/assets/images/avatar_student_male_2_1798472604899.webp";
+import heroCampusBright from "../assets/images/hero_campus_bright.webp";
+import blueCodingLab from "../assets/images/blue_coding_lab.webp";
+import blueDemoShowcase from "../assets/images/blue_demo_showcase.webp";
+import loginCampusPanel from "../assets/images/login_campus_panel.webp";
+import sirTatheerAward from "../assets/images/sir_tatheer_award_2026.webp";
+import sirTatheerAvatar from "../assets/images/sir_tatheer_avatar.webp";
+
+const BATCH5_HERO_BG_IMAGE = heroCampusBright;
+const CAMPUS_HERO_IMAGE = heroCampusBright;
+const LOGIN_HERO_IMAGE = loginCampusPanel;
+const FACULTY_WORKSPACE_IMAGE = blueCodingLab;
+const STUDENT_LAB_IMAGE = blueCodingLab;
+const PRESENTATION_HALL_IMAGE = blueDemoShowcase;
+const CAMPUS_COURTYARD_IMAGE = loginCampusPanel;
+const SIR_TATHEER_AWARD_IMAGE = sirTatheerAward;
+const TEACHER_AVATAR_IMAGE = sirTatheerAvatar;
+const SHAHEER_AVATAR_IMAGE = "";
+const STUDENT_AVATAR_M1 = "";
+const STUDENT_AVATAR_F1 = "";
+const STUDENT_AVATAR_M2 = "";
 const DEFAULT_SETTINGS = {
   campusName: "SMIT Edu \u2014 All Cohorts Portal",
   academicTerm: "All Cohorts \xB7 your instructor (2026\u20132027)",
@@ -816,6 +824,7 @@ export {
   INITIAL_SESSIONS,
   INITIAL_STUDENTS,
   INITIAL_SUBMISSIONS,
+  LOGIN_HERO_IMAGE,
   PRESENTATION_HALL_IMAGE,
   SHAHEER_AVATAR_IMAGE,
   SIR_TATHEER_AWARD_IMAGE,

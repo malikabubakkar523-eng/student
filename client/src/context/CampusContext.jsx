@@ -47,7 +47,7 @@ function CampusProvider({ children }) {
   const [adminAutoBackups, setAdminAutoBackups] = useState(
     () => loadLocalAutoBackups(ADMIN_AUTOBACKUP_STORAGE_KEY)
   );
-  const [studentAutoBackups] = useState(
+  const [studentAutoBackups, setStudentAutoBackups] = useState(
     () => loadLocalAutoBackups(STUDENT_AUTOBACKUP_STORAGE_KEY)
   );
   useEffect(() => {
@@ -242,6 +242,8 @@ function CampusProvider({ children }) {
         displayName: previewRole === "teacher" ? "Shaheer Ali (Preview)" : "Student Preview",
         role: previewRole,
         profileCompleted: true,
+        twoFactorEnabled: false,
+        twoFactorUpdatedAt: "",
         studentDocId: previewRole === "student" ? previewStudentId : void 0
       };
     }
@@ -267,6 +269,17 @@ function CampusProvider({ children }) {
     staffAdmins,
     activeClassName: activeClass?.name || "All Batches"
   });
+  const resolvedAccount = useMemo(() => {
+    if (!effectiveAccount) return null;
+    if (mode === "preview" && auth.previewTwoFactor) {
+      return {
+        ...effectiveAccount,
+        twoFactorEnabled: auth.previewTwoFactor.enabled,
+        twoFactorUpdatedAt: auth.previewTwoFactor.updatedAt
+      };
+    }
+    return effectiveAccount;
+  }, [auth.previewTwoFactor, effectiveAccount, mode]);
   const actions = useCampusActions({
     mode,
     account: effectiveAccount,
@@ -439,23 +452,91 @@ function CampusProvider({ children }) {
     students,
     submissions
   ]);
-  const downloadStudentBackup = useCallback(() => {
-    if (!currentStudentProfile) return;
-    const payload = createStudentBackupPayload({
-      student: currentStudentProfile,
+  const buildCurrentStudentBackup = useCallback(() => {
+    return createStudentBackupPayload({
+      studentProfile: currentStudentProfile,
+      accountUid: resolvedAccount?.uid,
+      accountEmail: resolvedAccount?.email,
+      accountName: resolvedAccount?.displayName,
+      batches,
       assignments,
-      submissions: submissions.filter((s) => s.studentId === currentStudentProfile.id),
+      submissions,
       announcements,
       forms,
-      formResponses: formResponses.filter((r) => r.studentId === currentStudentProfile.id),
+      formResponses,
       sessions
     });
-    downloadBackupJson(`smit-student-backup-${currentStudentProfile.studentId}.json`, payload);
-  }, [announcements, assignments, currentStudentProfile, formResponses, forms, sessions, submissions]);
+  }, [
+    announcements,
+    assignments,
+    batches,
+    currentStudentProfile,
+    formResponses,
+    forms,
+    resolvedAccount?.displayName,
+    resolvedAccount?.email,
+    resolvedAccount?.uid,
+    sessions,
+    submissions
+  ]);
+  const saveStudentBackupSnapshot = useCallback(() => {
+    const payload = buildCurrentStudentBackup();
+    const record = {
+      id: makeId("stubkp"),
+      createdAt: payload.createdAt,
+      summary: `${payload.counts.submissions} submissions · ${payload.counts.assignments} assignments · ${payload.counts.formResponses} forms`,
+      payload
+    };
+    const next = saveLocalAutoBackup(STUDENT_AUTOBACKUP_STORAGE_KEY, record);
+    setStudentAutoBackups(next);
+    overlay.pushToast("Personal backup snapshot saved.", "success");
+    return record;
+  }, [buildCurrentStudentBackup, overlay]);
+  const downloadStudentBackup = useCallback(() => {
+    const payload = buildCurrentStudentBackup();
+    const fileTag = currentStudentProfile?.studentId || "account";
+    downloadBackupJson(`smit-student-backup-${fileTag}-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`, payload);
+    const record = {
+      id: makeId("stubkp"),
+      createdAt: payload.createdAt,
+      summary: `${payload.counts.submissions} submissions · ${payload.counts.assignments} assignments · ${payload.counts.formResponses} forms`,
+      payload
+    };
+    const next = saveLocalAutoBackup(STUDENT_AUTOBACKUP_STORAGE_KEY, record);
+    setStudentAutoBackups(next);
+    overlay.pushToast("Personal backup downloaded (.json).", "success");
+  }, [buildCurrentStudentBackup, currentStudentProfile?.studentId, overlay]);
+  const restoreStudentBackupProfile = useCallback(async (backupPayload) => {
+    const restoredProfile = backupPayload?.data?.profile;
+    if (!restoredProfile || typeof restoredProfile !== "object") {
+      overlay.pushToast("Backup file does not contain a student profile record.", "error");
+      return { ok: false };
+    }
+    const merged = {
+      ...currentStudentProfile,
+      fullName: String(restoredProfile.fullName || currentStudentProfile?.fullName || "").trim(),
+      fatherName: String(restoredProfile.fatherName || "").trim(),
+      whatsapp: String(restoredProfile.whatsapp || "").trim(),
+      address: String(restoredProfile.address || "").trim(),
+      city: String(restoredProfile.city || "").trim(),
+      gender: String(restoredProfile.gender || "").trim(),
+      bio: String(restoredProfile.bio || "").trim(),
+      avatarUrl: typeof restoredProfile.avatarUrl === "string" ? restoredProfile.avatarUrl : currentStudentProfile?.avatarUrl || "",
+      studentId: currentStudentProfile?.studentId || restoredProfile.studentId,
+      course: currentStudentProfile?.course || restoredProfile.course,
+      batchId: currentStudentProfile?.batchId || restoredProfile.batchId,
+      batchName: currentStudentProfile?.batchName || restoredProfile.batchName,
+      batchNumber: currentStudentProfile?.batchNumber || restoredProfile.batchNumber,
+      session: currentStudentProfile?.session || restoredProfile.session
+    };
+    await actions.completeStudentOnboarding(merged);
+    overlay.pushToast("Profile restored from backup successfully!", "success");
+    return { ok: true, profile: merged };
+  }, [actions, currentStudentProfile, overlay]);
   const value = {
     authReady: auth.authReady,
-    firebaseUser: effectiveAccount,
-    account: effectiveAccount,
+    firebaseUser: resolvedAccount,
+    account: resolvedAccount,
     mode,
     ...auth,
     batches,
@@ -486,6 +567,8 @@ function CampusProvider({ children }) {
     triggerAdminAutoBackupNow,
     downloadAdminBackup,
     downloadStudentBackup,
+    saveStudentBackupSnapshot,
+    restoreStudentBackupProfile,
     activeClassId,
     activeClass,
     setActiveClassId,

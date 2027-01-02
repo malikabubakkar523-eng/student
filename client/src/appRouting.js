@@ -47,7 +47,7 @@ export const STUDENT_TITLES = {
   forms: "Forms",
   announcements: "Announcements",
   results: "Results",
-  profile: "Profile",
+  profile: "Settings",
 };
 
 export function readInitialStudentPage() {

@@ -22,7 +22,6 @@ import {
   Search,
   Settings,
   ShieldCheck,
-  UserCircle,
   Users,
   WifiOff,
   X
@@ -399,7 +398,7 @@ function PortalShell({
     { id: "forms", label: "Forms", shortLabel: "Forms", icon: FileSpreadsheet },
     { id: "announcements", label: "Announcements", shortLabel: "Notices", icon: Megaphone },
     { id: "results", label: "Results", shortLabel: "Results", icon: Award },
-    { id: "profile", label: "Profile", shortLabel: "Profile", icon: UserCircle }
+    { id: "profile", label: "Settings", shortLabel: "Settings", icon: Settings }
   ];
   const navItems = role === "teacher" ? teacherNav : studentNav;
   const teacherMobilePrimaryIds = ["dashboard", "assignments", "submitted_assignments", "forms"];
@@ -789,8 +788,8 @@ function PortalShell({
     onClick={() => handleNavClick("profile")}
     className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[#39557D] hover:bg-[#EFF6FF] rounded-lg cursor-pointer"
   >
-                          <UserCircle className="w-4 h-4" />
-                          Profile
+                          <Settings className="w-4 h-4" />
+                          Account Settings
                         </button>}
                       {role === "teacher" && <button
     type="button"
@@ -889,7 +888,9 @@ function PortalShell({
     /* Main Scroll Viewport (pb-24 on mobile clears the fixed bottom bar) */
   }
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-24 lg:py-5">
-          {children}
+          <div key={`${role}-${activePage}`} className="smit-panel-in">
+            {children}
+          </div>
         </main>
       </div>
 

@@ -3,7 +3,11 @@ import { getAuthToken, setAuthToken } from "../services/api";
 import { campusApi } from "../services/campusApi";
 import { logSecurityEvent, redactEmail, sharedLoginThrottle, validatePasswordStrength } from "../utils/security";
 import { makeId } from "./useOverlayState";
+
 const SESSION_CACHE_KEY = "smit_edu_session_cache_v1";
+const PREVIEW_2FA_KEY = "smit_edu_preview_2fa_v1";
+const PREVIEW_PW_HIST_KEY = "smit_edu_preview_pw_hist_v1";
+
 function readCachedAccount() {
   try {
     const raw = localStorage.getItem(SESSION_CACHE_KEY);
@@ -24,6 +28,71 @@ function writeCachedAccount(acct) {
   } catch {
   }
 }
+function readPreviewTwoFactor() {
+  try {
+    const raw = localStorage.getItem(PREVIEW_2FA_KEY);
+    if (!raw) return { enabled: false, pin: "", updatedAt: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: Boolean(parsed?.enabled),
+      pin: String(parsed?.pin || ""),
+      updatedAt: String(parsed?.updatedAt || "")
+    };
+  } catch {
+    return { enabled: false, pin: "", updatedAt: "" };
+  }
+}
+function writePreviewTwoFactor(state) {
+  try {
+    localStorage.setItem(PREVIEW_2FA_KEY, JSON.stringify(state));
+  } catch {
+  }
+}
+function readPreviewPwHistory() {
+  try {
+    const raw = localStorage.getItem(PREVIEW_PW_HIST_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+function writePreviewPwHistory(list) {
+  try {
+    localStorage.setItem(PREVIEW_PW_HIST_KEY, JSON.stringify(list.slice(0, 10)));
+  } catch {
+  }
+}
+
+function getPreviewSessions() {
+  const now = new Date().toISOString();
+  const earlier = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
+  return [
+    {
+      sid: "preview_current",
+      deviceLabel: "Chrome on Desktop (This device)",
+      browser: "Chrome",
+      os: "Desktop",
+      deviceType: "desktop",
+      ip: "127.0.0.1",
+      createdAt: now,
+      lastActiveAt: now,
+      isCurrent: true
+    },
+    {
+      sid: "preview_mobile_1",
+      deviceLabel: "Safari on iOS (iPhone)",
+      browser: "Safari",
+      os: "iOS (iPhone)",
+      deviceType: "mobile",
+      ip: "192.168.1.42",
+      createdAt: earlier,
+      lastActiveAt: earlier,
+      isCurrent: false
+    }
+  ];
+}
+
 function useCampusAuth(params) {
   const {
     setMode,
@@ -42,6 +111,9 @@ function useCampusAuth(params) {
     activeClassName
   } = params;
   const [authReady, setAuthReady] = useState(false);
+  const [previewTwoFactor, setPreviewTwoFactor] = useState(readPreviewTwoFactor);
+  const [previewSessions, setPreviewSessions] = useState(getPreviewSessions);
+
   useEffect(() => {
     let active = true;
     const token = getAuthToken();
@@ -83,6 +155,7 @@ function useCampusAuth(params) {
       active = false;
     };
   }, [loadBootstrap, setAccount, setDbConnected, setMode]);
+
   const loginWithEmailPassword = useCallback(
     async (email, password) => {
       const cleanEmail = email.trim().toLowerCase();
@@ -109,6 +182,58 @@ function useCampusAuth(params) {
     },
     [loadBootstrap, pushToast, setAccount, setDbConnected, setMode]
   );
+
+  const loginWithTwoFactorPin = useCallback(
+    async (email, pin) => {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      const digits = String(pin || "").replace(/[\s-]/g, "");
+      if (!cleanEmail || !/^\d{16}$/.test(digits)) {
+        return { ok: false, error: "Enter your registered email and exact 16-digit 2-Step passcode." };
+      }
+      const throttle = sharedLoginThrottle.check("2fa_login", cleanEmail);
+      if (!throttle.allowed) {
+        return { ok: false, error: `Too many failed attempts. Wait ${throttle.retryAfterSec}s.` };
+      }
+      try {
+        const { account: me } = await campusApi.loginWithTwoFactorPin(cleanEmail, digits);
+        sharedLoginThrottle.recordSuccess("2fa_login", cleanEmail);
+        writeCachedAccount(me);
+        setAccount(me);
+        setMode("live");
+        setDbConnected(true);
+        await loadBootstrap();
+        pushToast(`Signed in via 2-Step Verification!`, "success");
+        return { ok: true };
+      } catch (err) {
+        sharedLoginThrottle.recordFailure("2fa_login", cleanEmail);
+        return { ok: false, error: err instanceof Error ? err.message : "Invalid 2-Step passcode." };
+      }
+    },
+    [loadBootstrap, pushToast, setAccount, setDbConnected, setMode]
+  );
+
+  const resetPasswordWithTwoFactorPin = useCallback(
+    async (email, pin, newPassword) => {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      const digits = String(pin || "").replace(/[\s-]/g, "");
+      if (!cleanEmail || !/^\d{16}$/.test(digits)) {
+        return { ok: false, error: "Enter your registered email and exact 16-digit 2-Step passcode." };
+      }
+      const strength = validatePasswordStrength(newPassword);
+      if (!strength.valid) {
+        return { ok: false, error: strength.errors[0] || "Password is too weak." };
+      }
+      try {
+        await campusApi.resetPasswordWithTwoFactorPin(cleanEmail, digits, newPassword);
+        pushToast("Password updated using 2-Step Verification. Sign in now.", "success");
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : "Could not reset password." };
+      }
+    },
+    [pushToast]
+  );
+
   const loginAdminWithEmailPassword = useCallback(
     async (email, password) => {
       const cleanEmail = email.trim().toLowerCase();
@@ -135,21 +260,17 @@ function useCampusAuth(params) {
     },
     [loadBootstrap, pushToast, setAccount, setDbConnected, setMode]
   );
-  const loginWithGoogle = useCallback(async () => {
-    return {
-      ok: false,
-      error: "Google OAuth is disabled in MERN mode. Sign in with your registered email and password."
-    };
-  }, []);
-  const loginAdminWithGoogle = useCallback(async () => {
-    return {
-      ok: false,
-      error: "Google OAuth is disabled in MERN mode. Sign in with your admin email and password."
-    };
-  }, []);
-  const resendAdminVerificationEmail = useCallback(async () => {
-    return { ok: true, alreadyVerified: true };
-  }, []);
+
+  const loginWithGoogle = useCallback(async () => ({
+    ok: false,
+    error: "Google OAuth is disabled in MERN mode. Sign in with your registered email and password."
+  }), []);
+  const loginAdminWithGoogle = useCallback(async () => ({
+    ok: false,
+    error: "Google OAuth is disabled in MERN mode. Sign in with your admin email and password."
+  }), []);
+  const resendAdminVerificationEmail = useCallback(async () => ({ ok: true, alreadyVerified: true }), []);
+
   const requestPasswordReset = useCallback(async (email) => {
     const cleanEmail = String(email || "").trim().toLowerCase();
     if (!cleanEmail) return { ok: false, error: "Enter your email address." };
@@ -165,7 +286,7 @@ function useCampusAuth(params) {
     const cleanEmail = String(email || "").trim().toLowerCase();
     const strength = validatePasswordStrength(newPassword);
     if (!strength.valid) {
-      return { ok: false, error: strength.error || "Password is too weak." };
+      return { ok: false, error: strength.errors[0] || "Password is too weak." };
     }
     try {
       await campusApi.confirmPasswordReset(cleanEmail, code, newPassword);
@@ -175,12 +296,13 @@ function useCampusAuth(params) {
       return { ok: false, error: err instanceof Error ? err.message : "Reset failed." };
     }
   }, [pushToast]);
+
   const adminResetUserPassword = useCallback(
     async (email, newPassword) => {
       const cleanEmail = String(email || "").trim().toLowerCase();
       const strength = validatePasswordStrength(newPassword);
       if (!strength.valid) {
-        return { ok: false, error: strength.error || "Password is too weak." };
+        return { ok: false, error: strength.errors[0] || "Password is too weak." };
       }
       if (mode !== "live") {
         pushToast(`Preview mode: password reset for ${cleanEmail}.`, "info");
@@ -201,10 +323,21 @@ function useCampusAuth(params) {
     async (currentPassword, newPassword) => {
       const strength = validatePasswordStrength(newPassword);
       if (!strength.valid) {
-        return { ok: false, error: strength.error || "Password is too weak." };
+        return { ok: false, error: strength.errors[0] || "Password is too weak." };
+      }
+      if (currentPassword === newPassword) {
+        return { ok: false, error: "You cannot reuse your current password. Please choose a new password." };
       }
       if (mode !== "live") {
-        pushToast("Preview mode: password updated locally.", "info");
+        const hist = readPreviewPwHistory();
+        if (hist.includes(newPassword)) {
+          return {
+            ok: false,
+            error: "This password was already used before. Choose a brand-new password."
+          };
+        }
+        writePreviewPwHistory([currentPassword, ...hist]);
+        pushToast("Password updated (preview mode).", "success");
         return { ok: true };
       }
       try {
@@ -217,12 +350,137 @@ function useCampusAuth(params) {
     },
     [mode, pushToast]
   );
+
+  const setupTwoFactorPin = useCallback(
+    async ({ pin, confirmPin, currentPassword = "", currentPin = "" }) => {
+      const cleanPin = String(pin || "").replace(/[\s-]/g, "");
+      const cleanConfirm = String(confirmPin || "").replace(/[\s-]/g, "");
+      if (!/^\d{16}$/.test(cleanPin)) {
+        return { ok: false, error: "Passcode must be exactly 16 digits (0–9)." };
+      }
+      if (cleanPin !== cleanConfirm) {
+        return { ok: false, error: "Both 16-digit passcodes must match exactly." };
+      }
+      if (mode !== "live") {
+        if (previewTwoFactor.enabled && previewTwoFactor.pin === cleanPin) {
+          return { ok: false, error: "Choose a new 16-digit passcode different from your current one." };
+        }
+        const next = { enabled: true, pin: cleanPin, updatedAt: new Date().toISOString() };
+        setPreviewTwoFactor(next);
+        writePreviewTwoFactor(next);
+        pushToast("2-Step Verification (16-digit passcode) activated!", "success");
+        return { ok: true, twoFactorEnabled: true };
+      }
+      try {
+        const res = await campusApi.setupTwoFactorPin({
+          pin: cleanPin,
+          confirmPin: cleanConfirm,
+          currentPassword,
+          currentPin
+        });
+        if (res?.account) {
+          writeCachedAccount(res.account);
+          setAccount(res.account);
+        }
+        pushToast("2-Step Verification (16-digit passcode) is now active!", "success");
+        return { ok: true, twoFactorEnabled: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : "Could not save 2-Step passcode." };
+      }
+    },
+    [mode, previewTwoFactor, pushToast, setAccount]
+  );
+
+  const disableTwoFactorPin = useCallback(
+    async ({ currentPassword = "", currentPin = "" }) => {
+      if (mode !== "live") {
+        const next = { enabled: false, pin: "", updatedAt: new Date().toISOString() };
+        setPreviewTwoFactor(next);
+        writePreviewTwoFactor(next);
+        pushToast("2-Step Verification turned off (preview mode).", "info");
+        return { ok: true };
+      }
+      try {
+        const res = await campusApi.disableTwoFactorPin({ currentPassword, currentPin });
+        if (res?.account) {
+          writeCachedAccount(res.account);
+          setAccount(res.account);
+        }
+        pushToast("2-Step Verification turned off.", "info");
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : "Could not disable 2-Step Verification." };
+      }
+    },
+    [mode, pushToast, setAccount]
+  );
+
+  const fetchActiveSessions = useCallback(async () => {
+    if (mode !== "live") {
+      return { ok: true, sessions: previewSessions, currentSid: "preview_current" };
+    }
+    try {
+      const data = await campusApi.getSessions();
+      return { ok: true, sessions: data.sessions || [], currentSid: data.currentSid || "" };
+    } catch (err) {
+      return { ok: false, sessions: [], error: err instanceof Error ? err.message : "Could not load active devices." };
+    }
+  }, [mode, previewSessions]);
+
+  const revokeActiveSession = useCallback(
+    async (sid) => {
+      if (mode !== "live") {
+        if (sid === "preview_current") {
+          pushToast("Cannot remove the active preview session here.", "info");
+          return { ok: false };
+        }
+        setPreviewSessions((prev) => prev.filter((s) => s.sid !== sid));
+        pushToast("Device signed out successfully.", "success");
+        return { ok: true, wasCurrent: false };
+      }
+      try {
+        const res = await campusApi.revokeSession(sid);
+        if (res?.wasCurrent) {
+          setAuthToken(null);
+          writeCachedAccount(null);
+          setAccount(null);
+          setMode("signed_out");
+          resetLiveStore();
+        }
+        pushToast("Device session removed.", "success");
+        return { ok: true, wasCurrent: Boolean(res?.wasCurrent) };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : "Could not remove device." };
+      }
+    },
+    [mode, pushToast, resetLiveStore, setAccount, setMode]
+  );
+
+  const revokeOtherSessions = useCallback(async () => {
+    if (mode !== "live") {
+      setPreviewSessions((prev) => prev.filter((s) => s.isCurrent));
+      pushToast("All other devices signed out.", "success");
+      return { ok: true };
+    }
+    try {
+      const res = await campusApi.revokeOtherSessions();
+      const count = res?.revokedOthers || 0;
+      pushToast(
+        count > 0 ? `Signed out from ${count} other device${count === 1 ? "" : "s"}.` : "No other active devices found.",
+        "success"
+      );
+      return { ok: true, revokedOthers: count };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Could not sign out other devices." };
+    }
+  }, [mode, pushToast]);
+
   const provisionStudentAccount = useCallback(
     async (payload) => {
       const cleanEmail = payload.email.trim().toLowerCase();
       const strength = validatePasswordStrength(payload.password);
       if (!strength.valid) {
-        return { ok: false, error: strength.error || "Password is too weak." };
+        return { ok: false, error: strength.errors[0] || "Password is too weak." };
       }
       if (students.some((s) => s.email.toLowerCase() === cleanEmail)) {
         return { ok: false, error: `A student with email "${cleanEmail}" already exists.` };
@@ -266,6 +524,7 @@ function useCampusAuth(params) {
     },
     [activeClassName, loadBootstrap, mode, pushToast, setPreviewStore, students]
   );
+
   const addStaffAdmin = useCallback(
     async (payload) => {
       const cleanEmail = payload.email.trim().toLowerCase();
@@ -289,7 +548,7 @@ function useCampusAuth(params) {
         }
         const strength = validatePasswordStrength(payload.password);
         if (!strength.valid) {
-          return { ok: false, error: strength.error || "Password is too weak." };
+          return { ok: false, error: strength.errors[0] || "Password is too weak." };
         }
         try {
           const { user } = await campusApi.provisionUser({
@@ -318,6 +577,7 @@ function useCampusAuth(params) {
     },
     [account?.displayName, loadBootstrap, mode, pushToast, setPreviewStore, staffAdmins]
   );
+
   const enterPreview = useCallback(
     (role) => {
       setPreviewRole(role);
@@ -330,24 +590,33 @@ function useCampusAuth(params) {
     },
     [pushToast, setMode, setPreviewRole, setPreviewStudentId, students]
   );
+
   const switchPreviewStudent = useCallback(
     (studentId) => {
       setPreviewStudentId(studentId);
     },
     [setPreviewStudentId]
   );
+
   const logout = useCallback(async () => {
+    if (mode === "live") {
+      await campusApi.logout().catch(() => {});
+    }
     setAuthToken(null);
     writeCachedAccount(null);
     setAccount(null);
     setMode("signed_out");
     resetLiveStore();
     pushToast("Signed out.", "info");
-  }, [pushToast, resetLiveStore, setAccount, setMode]);
+  }, [mode, pushToast, resetLiveStore, setAccount, setMode]);
+
   return {
     authReady,
+    previewTwoFactor,
     loginWithGoogle,
     loginWithEmailPassword,
+    loginWithTwoFactorPin,
+    resetPasswordWithTwoFactorPin,
     loginAdminWithEmailPassword,
     loginAdminWithGoogle,
     resendAdminVerificationEmail,
@@ -355,6 +624,11 @@ function useCampusAuth(params) {
     confirmPasswordReset,
     adminResetUserPassword,
     changeStudentPassword,
+    setupTwoFactorPin,
+    disableTwoFactorPin,
+    fetchActiveSessions,
+    revokeActiveSession,
+    revokeOtherSessions,
     provisionStudentAccount,
     addStaffAdmin,
     enterPreview,

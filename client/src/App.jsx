@@ -97,6 +97,9 @@ const StudentAnnouncements = lazy(
 const StudentProfilePage = lazy(
   () => import("./components/student/StudentProfilePage").then((m) => ({ default: m.StudentProfilePage }))
 );
+const TwoFactorPromptModal = lazy(
+  () => import("./components/security/TwoFactorPromptModal").then((m) => ({ default: m.TwoFactorPromptModal }))
+);
 const ShellFallback = () => <div className="min-h-screen bg-[#FFFFFF]" aria-hidden="true" />;
 function TabFallback() {
   return <div className="space-y-4 animate-pulse" aria-hidden="true">
@@ -187,6 +190,7 @@ function CampusAppInner() {
   const [createAnnOpen, setCreateAnnOpen] = useState(false);
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [announcementFormPreset, setAnnouncementFormPreset] = useState(null);
+  const [tfaModalDismissedUid, setTfaModalDismissedUid] = useState(null);
   useEffect(() => {
     try {
       localStorage.setItem(STUDENT_PAGE_STORAGE_KEY, studentPage);
@@ -460,6 +464,12 @@ function CampusAppInner() {
       sourceResponseId={proposalPreset?.sourceResponseId}
     />
           </Suspense>}
+        <Suspense fallback={null}>
+          <TwoFactorPromptModal
+            open={Boolean(account && !account.twoFactorEnabled && tfaModalDismissedUid !== account.uid)}
+            onClose={() => setTfaModalDismissedUid(account?.uid || "dismissed")}
+          />
+        </Suspense>
         <CampusOverlayHost onOpenNotification={handleOpenNotification} showPushAlerts showConfirm />
       </Suspense>;
   }
@@ -495,6 +505,12 @@ function CampusAppInner() {
           {studentPage === "profile" && <StudentProfilePage />}
         </Suspense>
       </PortalShell>
+      <Suspense fallback={null}>
+        <TwoFactorPromptModal
+          open={Boolean(account && !account.twoFactorEnabled && tfaModalDismissedUid !== account.uid)}
+          onClose={() => setTfaModalDismissedUid(account?.uid || "dismissed")}
+        />
+      </Suspense>
       <CampusOverlayHost onOpenNotification={handleOpenNotification} showPushAlerts showConfirm />
     </Suspense>;
 }

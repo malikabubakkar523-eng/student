@@ -8,6 +8,18 @@ const campusApi = {
     setAuthToken(data.token);
     return data;
   },
+  loginWithTwoFactorPin: async (email, pin) => {
+    const data = await apiRequest("/auth/2fa/login", {
+      method: "POST",
+      body: JSON.stringify({ email, pin })
+    });
+    setAuthToken(data.token);
+    return data;
+  },
+  resetPasswordWithTwoFactorPin: (email, pin, newPassword) => apiRequest("/auth/2fa/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, pin, newPassword })
+  }),
   adminLogin: async (email, password) => {
     const data = await apiRequest("/auth/admin-login", {
       method: "POST",
@@ -16,7 +28,23 @@ const campusApi = {
     setAuthToken(data.token);
     return data;
   },
+  logout: () => apiRequest("/auth/logout", { method: "POST" }),
   getMe: () => apiRequest("/auth/me"),
+  getSessions: () => apiRequest("/auth/sessions"),
+  revokeSession: (sid) => apiRequest(`/auth/sessions/${encodeURIComponent(sid)}`, {
+    method: "DELETE"
+  }),
+  revokeOtherSessions: () => apiRequest("/auth/sessions/revoke-others", {
+    method: "POST"
+  }),
+  setupTwoFactorPin: (payload) => apiRequest("/auth/2fa/setup", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }),
+  disableTwoFactorPin: (payload) => apiRequest("/auth/2fa/disable", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  }),
   changePassword: (currentPassword, newPassword) => apiRequest("/auth/change-password", {
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword })

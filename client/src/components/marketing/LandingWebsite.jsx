@@ -26,7 +26,7 @@ import {
   Users,
   X
 } from "lucide-react";
-import heroCampusBright from "../../assets/images/hero_campus_bright.jpg";
+import heroCampusBright from "../../assets/images/hero_campus_bright.webp";
 import {
   PRESENTATION_HALL_IMAGE,
   SHAHEER_AVATAR_IMAGE,
@@ -65,7 +65,7 @@ const EXTRA_FEATURES = [
   {
     num: "07",
     title: "Role-Verified Security",
-    detail: "Separate student login and protected /admin workspace enforced through Firebase Auth & Firestore rules.",
+    detail: "Separate student login and protected /admin workspace enforced with 2-Step Verification & multi-device controls.",
     icon: Lock
   },
   {
@@ -155,6 +155,8 @@ function LandingWebsite({
   const modulePreviewRef = useRef(null);
   const hasSwitchedModuleRef = useRef(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileDrawerRendered, setMobileDrawerRendered] = useState(false);
+  const [activeNavHref, setActiveNavHref] = useState("#home");
   const [scrolledHeader, setScrolledHeader] = useState(false);
   const [activeModuleIndex, setActiveModuleIndex] = useState(0);
   const activeBatch = batches[0];
@@ -298,11 +300,41 @@ function LandingWebsite({
     [batchName, instructorName, metrics.submissionRate, publishedAssignments.length, students.length, submissions.length]
   );
   useEffect(() => {
-    const onScroll = () => setScrolledHeader(window.scrollY > 36);
+    const onScroll = () => {
+      setScrolledHeader(window.scrollY > 36);
+      const sectionIds = ["home", "portals", "features", "updates", "faculty"];
+      let current = "#home";
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 160) current = `#${id}`;
+        }
+      }
+      setActiveNavHref(current);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      setMobileDrawerRendered(true);
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const onKey = (e) => {
+        if (e.key === "Escape") setMobileMenuOpen(false);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => {
+        document.body.style.overflow = prevOverflow;
+        window.removeEventListener("keydown", onKey);
+      };
+    }
+    if (!mobileDrawerRendered) return;
+    const timer = window.setTimeout(() => setMobileDrawerRendered(false), 220);
+    return () => window.clearTimeout(timer);
+  }, [mobileMenuOpen, mobileDrawerRendered]);
   useLayoutEffect(() => {
     const prefersReduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced || !rootRef.current) return;
@@ -395,25 +427,29 @@ function LandingWebsite({
           </a>
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 lg:gap-9">
-            {NAV_LINKS.map((link, idx) => <a
-    key={link.href}
-    href={link.href}
-    onClick={(e) => {
-      e.preventDefault();
-      handleNavClick(link.href);
-    }}
-    className={`relative text-[13.5px] font-semibold transition-colors whitespace-nowrap shrink-0 py-1 ${idx === 0 ? "text-[#0066FF]" : "text-[#1E3557] hover:text-[#0066FF]"}`}
-  >
+            {NAV_LINKS.map((link) => {
+    const isActive = activeNavHref === link.href;
+    return <a
+      key={link.href}
+      href={link.href}
+      onClick={(e) => {
+        e.preventDefault();
+        setActiveNavHref(link.href);
+        handleNavClick(link.href);
+      }}
+      className={`relative text-[13.5px] font-semibold transition-colors whitespace-nowrap shrink-0 py-1 ${isActive ? "text-[#0066FF]" : "text-[#1E3557] hover:text-[#0066FF]"}`}
+    >
                 {link.label}
-                {idx === 0 && <span aria-hidden="true" className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#0066FF]" />}
-              </a>)}
+                <span aria-hidden="true" className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#0066FF] transition-all duration-300 ${isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"}`} />
+              </a>;
+  })}
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <button
     type="button"
     onClick={onOpenSignIn}
-    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold rounded-xl text-white bg-[#0066FF] hover:bg-[#0052D6] shadow-[0_8px_18px_rgba(0,102,255,0.26)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold rounded-xl text-white bg-[#0066FF] hover:bg-[#0052D6] shadow-[0_8px_18px_rgba(0,102,255,0.26)] transition-all hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap shrink-0 cursor-pointer"
   >
               <User className="w-3.5 h-3.5" />
               Sign In
@@ -423,52 +459,88 @@ function LandingWebsite({
     onClick={() => setMobileMenuOpen((prev) => !prev)}
     aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
     aria-expanded={mobileMenuOpen}
-    className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE7F7] text-[#0F274A] bg-[#F5F9FF] hover:bg-[#EBF3FF] cursor-pointer"
+    className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE7F7] text-[#0F274A] bg-[#F5F9FF] hover:bg-[#EBF3FF] transition-colors cursor-pointer"
   >
               {mobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
             </button>
           </div>
         </div>
+      </header>
 
-        {
-    /* Mobile Menu Drawer */
-  }
-        {mobileMenuOpen && <div className="md:hidden mx-auto max-w-7xl mt-2 bg-white/98 backdrop-blur-xl rounded-2xl border border-[#DCE7F7] px-5 py-4 space-y-1 shadow-[0_14px_34px_rgba(15,39,74,0.12)]">
-            {NAV_LINKS.map((link) => <a
-    key={link.href}
-    href={link.href}
-    onClick={(e) => {
-      e.preventDefault();
-      handleNavClick(link.href);
-    }}
-    className="block py-2.5 text-sm font-semibold text-[#0F274A] border-b border-[#E5EEFA] last:border-b-0"
+      {/* Mobile Slide-In Side Drawer (NO Admin button — Student Portal only) */}
+      {mobileDrawerRendered && <div
+    role="dialog"
+    aria-modal="true"
+    aria-label="Mobile navigation"
+    className="md:hidden fixed inset-0 z-50 flex justify-end"
   >
-                {link.label}
-              </a>)}
-            <div className="pt-3 flex items-center gap-2.5">
+          <div
+    onClick={() => setMobileMenuOpen(false)}
+    className={`fixed inset-0 bg-[#08142B]/40 backdrop-blur-sm ${mobileMenuOpen ? "smit-more-backdrop-in" : "smit-more-backdrop-out"}`}
+  />
+          <aside
+    className={`relative z-10 h-full w-[min(82vw,320px)] bg-white/95 backdrop-blur-2xl border-l border-[#DCE7F7] shadow-[-16px_0_48px_rgba(15,39,74,0.18)] flex flex-col ${mobileMenuOpen ? "smit-drawer-in" : "smit-drawer-out"}`}
+  >
+            <div className="h-16 px-5 border-b border-[#E5EEFA] flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#0066FF] flex items-center justify-center shadow-[0_6px_14px_rgba(0,102,255,0.28)]">
+                  <GraduationCap className="w-4.5 h-4.5 text-white" />
+                </div>
+                <span className="font-display text-[17px] font-bold tracking-tight text-[#0B1F47]">
+                  SMIT<span className="text-[#0066FF]">Edu</span>
+                </span>
+              </div>
+              <button
+    type="button"
+    onClick={() => setMobileMenuOpen(false)}
+    aria-label="Close navigation menu"
+    className="w-9 h-9 rounded-xl border border-[#DCE7F7] bg-[#F5F9FF] hover:bg-[#EBF3FF] flex items-center justify-center text-[#0F274A] cursor-pointer"
+  >
+                <X className="w-4.5 h-4.5" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto px-4 py-5 space-y-1.5" aria-label="Mobile menu links">
+              <p className="px-3 pb-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#6B82A3]">
+                Explore Portal
+              </p>
+              {NAV_LINKS.map((link) => {
+    const isActive = activeNavHref === link.href;
+    return <a
+      key={link.href}
+      href={link.href}
+      onClick={(e) => {
+        e.preventDefault();
+        setActiveNavHref(link.href);
+        handleNavClick(link.href);
+      }}
+      className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors ${isActive ? "bg-[#EFF6FF] text-[#0066FF] border border-[#BFDBFE]" : "text-[#0F274A] hover:bg-[#F5F9FF] border border-transparent"}`}
+    >
+                  <span>{link.label}</span>
+                  <ArrowRight className={`w-4 h-4 ${isActive ? "text-[#0066FF]" : "text-[#94A3B8]"}`} />
+                </a>;
+  })}
+            </nav>
+
+            <div className="p-4 border-t border-[#E5EEFA] bg-[#F8FBFF]">
               <button
     type="button"
     onClick={() => {
       setMobileMenuOpen(false);
       onOpenSignIn();
     }}
-    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl cursor-pointer"
+    className="w-full flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl shadow-[0_10px_22px_rgba(0,102,255,0.28)] transition-colors cursor-pointer"
   >
-                Student Sign In
+                <BookOpen className="w-4 h-4" />
+                <span>Student Sign In</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-              <button
-    type="button"
-    onClick={() => {
-      setMobileMenuOpen(false);
-      onOpenAdminLogin();
-    }}
-    className="py-2.5 px-4 text-sm font-semibold text-[#0F274A] border border-[#C7D7EE] rounded-xl cursor-pointer"
-  >
-                Admin
-              </button>
+              <p className="mt-3 text-center text-[11px] text-[#6B82A3]">
+                Saylani Mass IT Training · Student Hub
+              </p>
             </div>
-          </div>}
-      </header>
+          </aside>
+        </div>}
 
       {
     /* Hero Section — Bright Airy Sky-Blue & Crisp White Campus Identity */
@@ -1326,14 +1398,25 @@ function LandingWebsite({
     className="gsap-reveal rounded-2xl bg-white border border-[#DCE7F7] overflow-hidden grid grid-cols-1 sm:grid-cols-12 shadow-xs"
   >
                 <div className="sm:col-span-5 aspect-square sm:aspect-auto relative bg-[#EFF6FF] overflow-hidden">
-                  <img
+                  {member.image ? <img
     src={member.image}
     alt={`${member.name} \u2014 ${member.role}`}
     loading="lazy"
     decoding="async"
     referrerPolicy="no-referrer"
     className="w-full h-full object-cover object-top"
-  />
+  /> : <div
+    role="img"
+    aria-label={`${member.name} \u2014 ${member.role}`}
+    className="w-full h-full min-h-[220px] flex flex-col items-center justify-center bg-gradient-to-br from-[#0052F5] via-[#1D4ED8] to-[#0F274A] text-white select-none p-6 text-center"
+  >
+    <div className="w-20 h-20 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center font-display text-2xl font-bold tracking-tight shadow-lg backdrop-blur-sm">
+      {member.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
+    </div>
+    <span className="mt-3 font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/80">
+      {member.role}
+    </span>
+  </div>}
                 </div>
                 <div className="sm:col-span-7 p-6 sm:p-7 flex flex-col justify-between">
                   <div>

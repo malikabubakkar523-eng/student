@@ -10,10 +10,15 @@ export function isBootstrappedAdminEmail(email) {
   return BOOTSTRAPPED_ADMIN_EMAILS.includes(norm);
 }
 
-export function signAuthToken(user) {
-  const secret = process.env.JWT_SECRET || 'smit-edu-wma-b5-dev-jwt-secret-change-in-prod';
+function getJwtSecret() {
+  return process.env.JWT_SECRET || 'smit-edu-wma-b5-dev-jwt-secret-change-in-prod';
+}
+
+export function signAuthToken(user, sid = '') {
   const expiresIn = process.env.JWT_EXPIRES_IN || '7d';
-  return jwt.sign({ uid: user.uid, role: user.role, email: user.email }, secret, { expiresIn });
+  const payload = { uid: user.uid, role: user.role, email: user.email };
+  if (sid) payload.sid = sid;
+  return jwt.sign(payload, getJwtSecret(), { expiresIn });
 }
 
 export async function optionalAuth(req, _res, next) {
@@ -23,11 +28,15 @@ export async function optionalAuth(req, _res, next) {
     const token = header.slice(7).trim();
     if (!token) return next();
 
-    const secret = process.env.JWT_SECRET || 'smit-edu-wma-b5-dev-jwt-secret-change-in-prod';
-    const payload = jwt.verify(token, secret);
+    const payload = jwt.verify(token, getJwtSecret());
     const user = await User.findOne({ uid: payload.uid });
     if (user) {
+      if (payload.sid && Array.isArray(user.activeSessions) && user.activeSessions.length > 0) {
+        const match = user.activeSessions.find((s) => s.sid === payload.sid);
+        if (!match) return next();
+      }
       req.user = user;
+      req.sessionId = payload.sid || '';
     }
     return next();
   } catch {
@@ -45,10 +54,9 @@ export async function requireAuth(req, _res, next) {
       return next(new AppError('Authentication required.', 401));
     }
 
-    const secret = process.env.JWT_SECRET || 'smit-edu-wma-b5-dev-jwt-secret-change-in-prod';
     let payload;
     try {
-      payload = jwt.verify(token, secret);
+      payload = jwt.verify(token, getJwtSecret());
     } catch {
       return next(new AppError('Invalid or expired session. Please sign in again.', 401));
     }
@@ -57,6 +65,26 @@ export async function requireAuth(req, _res, next) {
     if (!user) {
       return next(new AppError('User account not found.', 401));
     }
+
+    if (payload.sid) {
+      const sessions = Array.isArray(user.activeSessions) ? user.activeSessions : [];
+      const active = sessions.find((s) => s.sid === payload.sid);
+      if (!active) {
+        return next(new AppError('This device session was signed out. Please sign in again.', 401));
+      }
+      const lastMs = new Date(active.lastActiveAt || 0).getTime();
+      if (Date.now() - lastMs > 5 * 60 * 1000) {
+        active.lastActiveAt = new Date().toISOString();
+        User.updateOne(
+          { uid: user.uid, 'activeSessions.sid': payload.sid },
+          { $set: { 'activeSessions.$.lastActiveAt': active.lastActiveAt } }
+        ).catch(() => {});
+      }
+      req.sessionId = payload.sid;
+    } else {
+      req.sessionId = '';
+    }
+
     req.user = user;
     return next();
   } catch (err) {
