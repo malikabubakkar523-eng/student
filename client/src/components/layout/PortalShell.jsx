@@ -76,7 +76,6 @@ function PortalShell({
   } = useCampus();
   const hasNetworkError = !isOnline || dbConnected === false;
   const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreRendered, setMoreRendered] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -139,8 +138,6 @@ function PortalShell({
   const desktopTimelineRef = useRef(null);
   const hasMountedSidebarRef = useRef(false);
   const prevCollapsedRef = useRef(collapsed);
-  const mobileBackdropRef = useRef(null);
-  const mobileDrawerRef = useRef(null);
   useLayoutEffect(() => {
     const aside = desktopAsideRef.current;
     if (!aside) return;
@@ -358,22 +355,6 @@ function PortalShell({
       desktopTimelineRef.current?.kill();
     };
   }, []);
-  useLayoutEffect(() => {
-    if (!mobileOpen) return;
-    const backdrop = mobileBackdropRef.current;
-    const drawer = mobileDrawerRef.current;
-    const reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) return;
-    const ctx = gsap.context(() => {
-      if (backdrop) {
-        gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" });
-      }
-      if (drawer) {
-        gsap.fromTo(drawer, { x: -264 }, { x: 0, duration: 0.28, ease: "power3.out" });
-      }
-    });
-    return () => ctx.revert();
-  }, [mobileOpen]);
   const visibleNotifs = notifications.filter(
     (n) => isNotificationVisibleForAccount(n, {
       role,
@@ -427,7 +408,6 @@ function PortalShell({
   const isOverflowActive = mobileOverflowItems.some((item) => item.id === activePage);
   const handleNavClick = (id) => {
     onNavigate(id);
-    setMobileOpen(false);
     setMoreOpen(false);
     setNotifOpen(false);
     setProfileOpen(false);
@@ -450,14 +430,7 @@ function PortalShell({
     alwaysRenderLabel={!isMobile}
     labelRef={!isMobile ? brandTextRef : void 0}
   />
-        {isMobile ? <button
-    type="button"
-    onClick={() => setMobileOpen(false)}
-    aria-label="Close navigation"
-    className="p-1.5 rounded-lg text-[#476285] hover:bg-[#F2F7FF] shrink-0"
-  >
-            <X className="w-5 h-5" />
-          </button> : <button
+        <button
     type="button"
     onClick={() => setCollapsed((c) => !c)}
     aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -465,7 +438,7 @@ function PortalShell({
     className="w-6 h-6 flex items-center justify-center rounded-lg text-[#6B82A3] hover:text-[#0F274A] hover:bg-[#F2F7FF] transition-colors duration-150 shrink-0 cursor-pointer"
   >
             <ChevronLeft ref={toggleIconRef} className="w-4 h-4" />
-          </button>}
+          </button>
       </div>
 
       <div
@@ -615,20 +588,6 @@ function PortalShell({
   >
         {renderSidebarContent(false)}
       </aside>
-
-      {
-    /* Mobile Slide-Out Drawer (Student Portal only; Admin uses bottom More sheet) */
-  }
-      {mobileOpen && role === "student" && <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-    ref={mobileBackdropRef}
-    className="fixed inset-0 bg-[#08142B]/55"
-    onClick={() => setMobileOpen(false)}
-  />
-          <aside ref={mobileDrawerRef} className="relative w-[264px] max-w-[85vw] h-full z-10">
-            {renderSidebarContent(true)}
-          </aside>
-        </div>}
 
       {
     /* Main Column */
