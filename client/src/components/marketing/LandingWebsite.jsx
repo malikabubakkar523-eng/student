@@ -5,11 +5,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BarChart3,
   Bell,
   BellRing,
   BookOpen,
   CheckCircle2,
   ClipboardList,
+  Code2,
   Download,
   FileText,
   GraduationCap,
@@ -18,12 +20,14 @@ import {
   LayoutDashboard,
   Lock,
   Menu,
+  Rocket,
   Smartphone,
+  User,
   Users,
   X
 } from "lucide-react";
+import heroCampusBright from "../../assets/images/hero_campus_bright.jpg";
 import {
-  BATCH5_HERO_BG_IMAGE,
   PRESENTATION_HALL_IMAGE,
   SHAHEER_AVATAR_IMAGE,
   SIR_TATHEER_AWARD_IMAGE,
@@ -366,61 +370,52 @@ function LandingWebsite({
     className="min-h-screen bg-[#FFFFFF] text-[#0F274A] selection:bg-[#2563EB]/20 selection:text-[#0F274A]"
   >
       {
-    /* Top Bar — Clean 3-Zone Blue & White Header */
+    /* Top Bar — Floating Crisp White Header matching Reference */
   }
       <header
-    className={`fixed top-0 inset-x-0 z-40 h-16 lg:h-[70px] transition-all duration-300 ${scrolledHeader ? "bg-white/95 backdrop-blur-md border-b border-[#DCE7F7] shadow-[0_2px_12px_rgba(15,39,74,0.06)]" : "bg-[#0B1F47]/65 backdrop-blur-md border-b border-white/15"}`}
+    className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${scrolledHeader ? "bg-white/95 backdrop-blur-md border-b border-[#DCE7F7] shadow-[0_4px_20px_rgba(15,39,74,0.06)] py-0" : "pt-3 sm:pt-4 px-3 sm:px-6 lg:px-8"}`}
   >
-        <div className="max-w-7xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between gap-8">
+        <div
+    className={`max-w-7xl mx-auto flex items-center justify-between gap-6 transition-all duration-300 ${scrolledHeader ? "h-16 px-5 sm:px-8" : "h-14 sm:h-[60px] px-4 sm:px-6 bg-white/92 backdrop-blur-xl rounded-2xl border border-[#DCEBFF] shadow-[0_10px_32px_rgba(0,91,255,0.09)]"}`}
+  >
           <a
     href="#home"
     onClick={(e) => {
       e.preventDefault();
       handleNavClick("#home");
     }}
-    className="shrink-0 focus:outline-none"
+    className="shrink-0 focus:outline-none flex items-center gap-2.5"
   >
-            {scrolledHeader ? <BrandMark /> : <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#2563EB] flex items-center justify-center shrink-0 shadow-xs">
-                  <svg
-    viewBox="0 0 24 24"
-    className="w-4.5 h-4.5 text-white"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.1"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-                    <path d="M12 3L3 8l9 5 9-5-9-5z" />
-                    <path d="M6 10.5v5.2c0 .6.4 1.2 1 1.5 3.1 1.7 6.9 1.7 10 0 .6-.3 1-.9 1-1.5v-5.2" />
-                  </svg>
-                </div>
-                <span className="font-display text-[17px] font-bold tracking-tight text-white whitespace-nowrap">
-                  SMIT Edu
-                </span>
-              </div>}
+            <div className="w-9 h-9 rounded-xl bg-[#0066FF] flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(0,102,255,0.28)]">
+              <GraduationCap className="w-5 h-5 text-white" strokeWidth={2.1} />
+            </div>
+            <span className="font-display text-[18px] font-bold tracking-tight whitespace-nowrap text-[#0B1F47]">
+              SMIT<span className="text-[#0066FF]">Edu</span>
+            </span>
           </a>
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 lg:gap-9">
-            {NAV_LINKS.map((link) => <a
+            {NAV_LINKS.map((link, idx) => <a
     key={link.href}
     href={link.href}
     onClick={(e) => {
       e.preventDefault();
       handleNavClick(link.href);
     }}
-    className={`text-[13.5px] font-semibold transition-colors whitespace-nowrap shrink-0 ${scrolledHeader ? "text-[#39557D] hover:text-[#1D4ED8]" : "text-white/90 hover:text-white"}`}
+    className={`relative text-[13.5px] font-semibold transition-colors whitespace-nowrap shrink-0 py-1 ${idx === 0 ? "text-[#0066FF]" : "text-[#1E3557] hover:text-[#0066FF]"}`}
   >
                 {link.label}
+                {idx === 0 && <span aria-hidden="true" className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#0066FF]" />}
               </a>)}
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
     type="button"
     onClick={onOpenSignIn}
-    className={`hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-[13.5px] font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${scrolledHeader ? "text-white bg-[#1D4ED8] hover:bg-[#1E40AF] shadow-xs" : "text-[#0F274A] bg-white hover:bg-[#EFF6FF] shadow-xs"}`}
+    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold rounded-xl text-white bg-[#0066FF] hover:bg-[#0052D6] shadow-[0_8px_18px_rgba(0,102,255,0.26)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
   >
+              <User className="w-3.5 h-3.5" />
               Sign In
             </button>
             <button
@@ -428,7 +423,7 @@ function LandingWebsite({
     onClick={() => setMobileMenuOpen((prev) => !prev)}
     aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
     aria-expanded={mobileMenuOpen}
-    className={`md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border cursor-pointer ${scrolledHeader ? "border-[#DCE7F7] text-[#0F274A] bg-white" : "border-white/30 text-white bg-white/10"}`}
+    className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE7F7] text-[#0F274A] bg-[#F5F9FF] hover:bg-[#EBF3FF] cursor-pointer"
   >
               {mobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
             </button>
@@ -438,7 +433,7 @@ function LandingWebsite({
         {
     /* Mobile Menu Drawer */
   }
-        {mobileMenuOpen && <div className="md:hidden bg-white border-b border-[#DCE7F7] px-5 py-4 space-y-1 shadow-lg">
+        {mobileMenuOpen && <div className="md:hidden mx-auto max-w-7xl mt-2 bg-white/98 backdrop-blur-xl rounded-2xl border border-[#DCE7F7] px-5 py-4 space-y-1 shadow-[0_14px_34px_rgba(15,39,74,0.12)]">
             {NAV_LINKS.map((link) => <a
     key={link.href}
     href={link.href}
@@ -457,7 +452,7 @@ function LandingWebsite({
       setMobileMenuOpen(false);
       onOpenSignIn();
     }}
-    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#1D4ED8] rounded-lg cursor-pointer"
+    className="flex-1 py-2.5 px-4 text-sm font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl cursor-pointer"
   >
                 Student Sign In
               </button>
@@ -467,7 +462,7 @@ function LandingWebsite({
       setMobileMenuOpen(false);
       onOpenAdminLogin();
     }}
-    className="py-2.5 px-4 text-sm font-semibold text-[#0F274A] border border-[#C7D7EE] rounded-lg cursor-pointer"
+    className="py-2.5 px-4 text-sm font-semibold text-[#0F274A] border border-[#C7D7EE] rounded-xl cursor-pointer"
   >
                 Admin
               </button>
@@ -476,55 +471,80 @@ function LandingWebsite({
       </header>
 
       {
-    /* Hero Section — Royal Blue & Crisp White Architectural Identity */
+    /* Hero Section — Bright Airy Sky-Blue & Crisp White Campus Identity */
   }
       <section
     id="home"
-    className="relative min-h-[600px] lg:min-h-[660px] flex flex-col justify-between overflow-hidden bg-[#0B1F47] text-white"
+    className="relative min-h-[640px] lg:min-h-[710px] flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#EBF5FF] via-[#F4F9FF] to-[#E0EEFF] text-[#0B1F47]"
   >
-        <img
-    src={BATCH5_HERO_BG_IMAGE}
-    alt="SMIT Edu modern bright white and royal blue architectural atrium"
+        {/* Subtle decorative arc & dot accents matching reference composition */}
+        <div
+    aria-hidden="true"
+    className="pointer-events-none hidden lg:block absolute -top-20 right-[12%] w-[460px] h-[460px] rounded-full border-[38px] border-[#0066FF]/[0.07]"
+  />
+        <div
+    aria-hidden="true"
+    className="pointer-events-none hidden lg:grid grid-cols-6 gap-2.5 absolute top-28 right-8 opacity-45"
+  >
+          {Array.from({ length: 18 }).map((_, idx) => <span key={idx} className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]/60" />)}
+        </div>
+
+        {/* Blended Campus Background Image on the Right (seamless feather into sky-blue canvas) */}
+        <div
+    aria-hidden="true"
+    className="pointer-events-none hidden md:block absolute inset-y-0 right-0 w-[56%] lg:w-[53%] xl:w-[52%] overflow-hidden"
+    style={{
+      WebkitMaskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.08) 12%, rgba(0,0,0,0.45) 26%, rgba(0,0,0,0.88) 40%, black 54%)",
+      maskImage: "linear-gradient(to right, transparent 0%, rgba(0,0,0,0.08) 12%, rgba(0,0,0,0.45) 26%, rgba(0,0,0,0.88) 40%, black 54%)"
+    }}
+  >
+          <img
+    src={heroCampusBright}
+    alt="SMIT Edu students collaborating with a laptop in front of a bright modern campus building"
     loading="eager"
     decoding="async"
     fetchPriority="high"
     referrerPolicy="no-referrer"
-    className="hero-bg-img absolute inset-0 w-full h-full object-cover object-center"
+    className="hero-bg-img w-full h-full object-cover object-[center_28%]"
   />
-        <div className="absolute inset-0 bg-[#0F172A]/28 lg:bg-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1220]/76 via-[#0F172A]/42 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220]/48 via-transparent to-[#0B1220]/16" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#E8F3FF]/60 via-transparent to-[#EBF5FF]/45" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#EEF6FF]/35 via-transparent to-transparent" />
+        </div>
 
-        <div className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-24 sm:pb-28 flex-1 flex flex-col justify-center">
-          <div className="max-w-3xl">
-            <div className="hero-stagger flex items-center gap-3 text-[11.5px] sm:text-[12px] font-mono uppercase tracking-[0.16em] text-[#93C5FD]">
-              <span className="inline-block w-8 h-px bg-[#93C5FD]" />
-              <span>Saylani Mass IT Training · {batchName} · {instructorName}</span>
+        {/* Soft mobile & tablet legibility wash */}
+        <div className="md:hidden pointer-events-none absolute inset-0 bg-gradient-to-b from-[#EAF5FF] via-[#F2F8FF] to-[#E2F0FF]" />
+        <div className="hidden md:block lg:hidden pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EAF5FF] via-[#F0F7FF]/88 to-[#E8F3FF]/20" />
+
+        <div className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-8 pt-28 sm:pt-32 lg:pt-36 pb-16 sm:pb-20 lg:pb-24 flex-1 flex flex-col justify-center">
+          <div className="max-w-xl lg:max-w-[590px]">
+            <div className="hero-stagger inline-flex items-center gap-2 text-[10px] sm:text-[11.5px] font-semibold uppercase tracking-[0.09em] sm:tracking-[0.12em] leading-snug text-[#005CE6] px-3 py-1.5 sm:py-1 rounded-full bg-[#D8ECFF]/80 border border-[#BFDBFE]/75 max-w-full">
+              <span className="inline-block w-4 sm:w-5 h-[1.5px] bg-[#0066FF] rounded-full shrink-0" />
+              <span className="text-balance">Saylani Mass IT Training · {batchName} · {instructorName}</span>
             </div>
 
             <h1
-    className="hero-stagger mt-6 font-display font-bold tracking-[-0.028em] leading-[1.06] text-white text-balance"
-    style={{ fontSize: "clamp(2.4rem, 4.5vw, 3.95rem)" }}
+    className="hero-stagger mt-5 font-display font-bold tracking-[-0.03em] leading-[1.05] text-[#0A162E] text-balance"
+    style={{ fontSize: "clamp(2.45rem, 4.7vw, 4.05rem)" }}
   >
               Build Real Software Inside the{" "}
-              <span className="font-serif-editorial italic font-normal text-[#DBEAFE]">
+              <span className="font-serif-editorial italic font-normal text-[#0066FF]">
                 All Cohorts Academic Portal.
               </span>
             </h1>
 
-            <p className="hero-stagger mt-6 text-[16px] sm:text-[17.5px] leading-[1.68] text-white/88 max-w-2xl">
-              The official digital classroom for <strong className="font-semibold text-white">{batchName}</strong>, guided by <strong className="font-semibold text-white">{instructorName}</strong>. View assignments, submit GitHub &amp; live project links, fill class forms, receive push alerts, and track results in one unified academic workspace.
+            <p className="hero-stagger mt-5 text-[15.5px] sm:text-[16.5px] leading-[1.68] text-[#2B4366] max-w-[540px]">
+              The official digital classroom for <strong className="font-semibold text-[#0B1F47]">{batchName}</strong>, guided by <strong className="font-semibold text-[#0B1F47]">{instructorName}</strong>. View assignments, submit GitHub &amp; live project links, fill class forms, receive push alerts, and track results in one unified academic workspace.
             </p>
 
-            <div className="hero-stagger mt-9 flex flex-wrap items-center gap-3.5">
+            <div className="hero-stagger mt-8 flex flex-wrap items-center gap-3.5">
               <button
     type="button"
     onClick={onOpenSignIn}
-    className="inline-flex items-center gap-2 px-6 py-3.5 text-[14px] font-semibold text-[#0F274A] bg-white hover:bg-[#EFF6FF] rounded-lg transition-colors shadow-sm cursor-pointer"
+    className="inline-flex items-center gap-2 px-6 py-3.5 text-[14px] font-semibold text-white bg-[#0066FF] hover:bg-[#0052D6] rounded-xl transition-colors shadow-[0_12px_28px_rgba(0,102,255,0.28)] cursor-pointer whitespace-nowrap"
   >
-                <BookOpen className="w-4 h-4 text-[#1D4ED8]" />
+                <BookOpen className="w-4 h-4" />
                 Open Student Portal
-                <ArrowRight className="w-4 h-4 text-[#1D4ED8]" />
+                <ArrowRight className="w-4 h-4" />
               </button>
               <a
     href="#portals"
@@ -532,42 +552,74 @@ function LandingWebsite({
       e.preventDefault();
       handleNavClick("#portals");
     }}
-    className="inline-flex items-center gap-2 px-6 py-3.5 text-[14px] font-semibold text-white border border-white/35 bg-white/10 hover:bg-white/20 backdrop-blur-xs rounded-lg transition-colors"
+    className="inline-flex items-center gap-2 px-6 py-3.5 text-[14px] font-semibold text-[#0B1F47] border border-[#9CC5FF] bg-white/90 hover:bg-white rounded-xl transition-colors whitespace-nowrap"
   >
+                <Rocket className="w-4 h-4 text-[#0066FF]" />
                 Explore Student Portal
               </a>
             </div>
 
-            <div className="hero-stagger mt-11 pt-6 border-t border-white/20 grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-2xl text-[13px]">
-              <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#BFDBFE]">
-                  Class Cohort
-                </div>
-                <div className="mt-1 font-semibold text-white">
-                  {batchName} · {activeBatch?.code || "SMIT-B5"}
-                </div>
-              </div>
-              <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#BFDBFE]">
-                  Class Instructor
-                </div>
-                <div className="mt-1 font-semibold text-white">{instructorName}</div>
-              </div>
-              <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#BFDBFE]">
-                  Program Track
-                </div>
-                <div className="mt-1 font-semibold text-white truncate">{courseName}</div>
+            {/* Clean mobile campus showcase photo right below CTA on small screens */}
+            <div className="md:hidden mt-8 rounded-2xl overflow-hidden border border-[#CFE3FF] bg-white shadow-[0_12px_32px_rgba(0,91,255,0.12)]">
+              <div className="aspect-[4/3] w-full overflow-hidden">
+                <img
+    src={heroCampusBright}
+    alt="SMIT Edu students collaborating with a laptop on campus"
+    loading="eager"
+    decoding="async"
+    referrerPolicy="no-referrer"
+    className="w-full h-full object-cover object-[center_25%]"
+  />
               </div>
             </div>
           </div>
+
+          {/* 4 Quiet Feature Highlights matching Reference Bottom Strip */}
+          <div className="hero-stagger mt-9 pt-6 border-t border-[#C8DFFF]/80 max-w-2xl lg:max-w-[700px] grid grid-cols-2 sm:flex sm:flex-nowrap sm:items-center gap-y-4 gap-x-4 sm:gap-0">
+            {[
+    { label: "Live Projects", icon: Code2 },
+    { label: "Instant Alerts", icon: Bell },
+    { label: "Track Progress", icon: BarChart3 },
+    { label: "Expert Instructors", icon: Users }
+  ].map((item, idx) => {
+    const Icon = item.icon;
+    return <div key={item.label} className="flex items-center sm:shrink-0">
+                  {idx > 0 && <span aria-hidden="true" className="hidden sm:block w-px h-7 bg-[#C8DFFF] mx-4 lg:mx-5 shrink-0" />}
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-lg bg-[#E4F0FF] text-[#0066FF] flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <span className="text-[12.5px] font-semibold text-[#173055] whitespace-nowrap">
+                      {item.label}
+                    </span>
+                  </div>
+                </div>;
+  })}
+          </div>
         </div>
+
+        {/* Soft Blue & White Wave Transition at Hero Bottom */}
+        <svg
+    aria-hidden="true"
+    viewBox="0 0 1440 120"
+    preserveAspectRatio="none"
+    className="pointer-events-none absolute bottom-0 inset-x-0 w-full h-16 sm:h-24 z-10"
+  >
+          <path
+    d="M0,96 C260,120 520,56 860,72 C1140,86 1320,30 1440,18 L1440,120 L0,120 Z"
+    fill="rgba(0,102,255,0.14)"
+  />
+          <path
+    d="M0,106 C320,122 680,76 1020,84 C1210,88 1360,52 1440,42 L1440,120 L0,120 Z"
+    fill="#FFFFFF"
+  />
+        </svg>
       </section>
 
       {
     /* Live Telemetry Strip — White & Royal Blue */
   }
-      <section aria-label="Live All Cohorts portal numbers" className="relative z-20 max-w-7xl mx-auto px-5 sm:px-8 -mt-14 sm:-mt-16">
+      <section aria-label="Live All Cohorts portal numbers" className="relative z-20 max-w-7xl mx-auto px-5 sm:px-8 -mt-6 sm:-mt-8">
         <div className="bg-white rounded-2xl border border-[#DCE7F7] shadow-[0_16px_44px_rgba(29,78,216,0.10)] overflow-hidden">
           <div className="px-6 sm:px-8 py-3 bg-[#EFF6FF] border-b border-[#DCE7F7] flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-mono text-[#476285]">
             <span className="uppercase tracking-[0.12em] text-[#1D4ED8] font-semibold">
