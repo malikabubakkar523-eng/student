@@ -561,7 +561,25 @@ function LandingWebsite({
           {Array.from({ length: 18 }).map((_, idx) => <span key={idx} className="w-1.5 h-1.5 rounded-full bg-[#3B82F6]/60" />)}
         </div>
 
-        {/* Blended Campus Background Image on the Right (seamless feather into sky-blue canvas) */}
+        {/* Mobile Full-Bleed Campus Background Image with Sky-Blue Legibility Wash */}
+        <div
+    aria-hidden="true"
+    className="md:hidden pointer-events-none absolute inset-0 overflow-hidden"
+  >
+          <img
+    src={heroCampusBright}
+    alt="SMIT Edu students collaborating with a laptop in front of a bright modern campus building"
+    loading="eager"
+    decoding="async"
+    fetchPriority="high"
+    referrerPolicy="no-referrer"
+    className="w-full h-full object-cover object-[70%_18%] opacity-75"
+  />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#EAF5FF]/92 via-[#F2F8FF]/78 to-[#E2F0FF]/72" />
+          <div className="absolute inset-0 bg-gradient-to-tr from-[#EBF5FF]/85 via-[#F4F9FF]/45 to-transparent" />
+        </div>
+
+        {/* Blended Campus Background Image on the Right (Desktop & Tablet) */}
         <div
     aria-hidden="true"
     className="pointer-events-none hidden md:block absolute inset-y-0 right-0 w-[56%] lg:w-[53%] xl:w-[52%] overflow-hidden"
@@ -583,8 +601,7 @@ function LandingWebsite({
           <div className="absolute inset-0 bg-gradient-to-r from-[#EEF6FF]/35 via-transparent to-transparent" />
         </div>
 
-        {/* Soft mobile & tablet legibility wash */}
-        <div className="md:hidden pointer-events-none absolute inset-0 bg-gradient-to-b from-[#EAF5FF] via-[#F2F8FF] to-[#E2F0FF]" />
+        {/* Soft tablet legibility wash */}
         <div className="hidden md:block lg:hidden pointer-events-none absolute inset-0 bg-gradient-to-r from-[#EAF5FF] via-[#F0F7FF]/88 to-[#E8F3FF]/20" />
 
         <div className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-8 pt-28 sm:pt-32 lg:pt-36 pb-16 sm:pb-20 lg:pb-24 flex-1 flex flex-col justify-center">
@@ -629,20 +646,6 @@ function LandingWebsite({
                 <Rocket className="w-4 h-4 text-[#0066FF]" />
                 Explore Student Portal
               </a>
-            </div>
-
-            {/* Clean mobile campus showcase photo right below CTA on small screens */}
-            <div className="md:hidden mt-8 rounded-2xl overflow-hidden border border-[#CFE3FF] bg-white shadow-[0_12px_32px_rgba(0,91,255,0.12)]">
-              <div className="aspect-[4/3] w-full overflow-hidden">
-                <img
-    src={heroCampusBright}
-    alt="SMIT Edu students collaborating with a laptop on campus"
-    loading="eager"
-    decoding="async"
-    referrerPolicy="no-referrer"
-    className="w-full h-full object-cover object-[center_25%]"
-  />
-              </div>
             </div>
           </div>
 
