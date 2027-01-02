@@ -1,4 +1,5 @@
-import { API_BASE, apiRequest, setAuthToken } from "./api";
+import { API_BASE, apiRequest, getAuthToken, setAuthToken } from "./api";
+import { consumeSseChunk } from "../utils/assistantChatLogic";
 const campusApi = {
   login: async (email, password) => {
     const data = await apiRequest("/auth/login", {
@@ -105,7 +106,61 @@ const campusApi = {
   bulkMarkAttendance: (records) => apiRequest("/attendance/bulk", {
     method: "POST",
     body: JSON.stringify({ records })
-  })
+  }),
+  streamAssistantChat: async ({
+    messages,
+    focusedAssignmentId = "",
+    previewStudentId = "",
+    signal,
+    onEvent
+  }) => {
+    const token = getAuthToken();
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`${API_BASE}/assistant/chat`, {
+      method: "POST",
+      headers,
+      signal,
+      body: JSON.stringify({
+        messages,
+        focusedAssignmentId: focusedAssignmentId || void 0,
+        previewStudentId: previewStudentId || void 0
+      })
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({ ok: false, error: `Request failed (${res.status})` }));
+      const err = new Error(body?.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      err.code = body?.code || "";
+      throw err;
+    }
+    if (!res.body) {
+      throw new Error("Streaming response is unavailable in this browser.");
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let carry = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunkText = decoder.decode(value, { stream: true });
+      const { events, remainder } = consumeSseChunk(carry, chunkText);
+      carry = remainder;
+      for (const evt of events) {
+        onEvent?.(evt);
+      }
+    }
+    if (carry.trim()) {
+      const { events } = consumeSseChunk(carry, "\n\n");
+      for (const evt of events) {
+        onEvent?.(evt);
+      }
+    }
+  }
 };
 export {
   campusApi

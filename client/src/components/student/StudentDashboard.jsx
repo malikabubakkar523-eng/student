@@ -90,7 +90,8 @@ function GreetingIcon({ iconKey }) {
 }
 function StudentDashboard({
   onNavigate,
-  onOpenShareForm
+  onOpenShareForm,
+  onOpenAi
 }) {
   const {
     account,
@@ -246,6 +247,10 @@ function StudentDashboard({
                 <span>Join Class</span>
                 <ExternalLink className="w-3 h-3" />
               </a>}
+            {onOpenAi && <button type="button" onClick={onOpenAi} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#005BFF] text-xs font-semibold transition-colors cursor-pointer">
+                <Sparkles className="w-3.5 h-3.5" />
+                Ask AI
+              </button>}
             <button type="button" onClick={() => onNavigate("forms")} className={btnSecondaryClass}>
               <FileSpreadsheet className="w-4 h-4 text-[#1D4ED8]" />
               Open Forms

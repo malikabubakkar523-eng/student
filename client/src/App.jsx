@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { CampusProvider, useCampus, useCampusOverlay } from "./context/CampusContext";
 import { ConfirmDialog, PushNotificationStack, ToastContainer } from "./components/ui/Primitives";
 import { LandingWebsite } from "./components/marketing/LandingWebsite";
@@ -98,6 +99,9 @@ const StudentProfilePage = lazyRetry(
 const TwoFactorPromptModal = lazyRetry(
   () => import("./components/security/TwoFactorPromptModal").then((m) => ({ default: m.TwoFactorPromptModal }))
 );
+const StudentAiAssistant = lazyRetry(
+  () => import("./components/student/StudentAiAssistant").then((m) => ({ default: m.StudentAiAssistant }))
+);
 const ShellFallback = () => <div className="min-h-screen bg-[#FFFFFF]" aria-hidden="true" />;
 function TabFallback() {
   return <div className="space-y-4 animate-pulse" aria-hidden="true">
@@ -190,6 +194,24 @@ function CampusAppInner() {
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [announcementFormPreset, setAnnouncementFormPreset] = useState(null);
   const [tfaModalDismissedUid, setTfaModalDismissedUid] = useState(null);
+  const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
+  const [aiFocusedAssignmentId, setAiFocusedAssignmentId] = useState("");
+  const [aiExplainRequest, setAiExplainRequest] = useState(null);
+  const handleOpenAiAssistant = useCallback(() => {
+    setAiAssistantOpen(true);
+  }, []);
+  const handleAskAiAboutAssignment = useCallback((assignment) => {
+    if (!assignment?.id) {
+      setAiAssistantOpen(true);
+      return;
+    }
+    setAiFocusedAssignmentId(assignment.id);
+    setAiExplainRequest({ assignment, nonce: Date.now() });
+    setAiAssistantOpen(true);
+  }, []);
+  const handleConsumeAiExplainRequest = useCallback(() => {
+    setAiExplainRequest(null);
+  }, []);
   useEffect(() => {
     try {
       localStorage.setItem(STUDENT_PAGE_STORAGE_KEY, studentPage);
@@ -237,6 +259,7 @@ function CampusAppInner() {
         void import("./components/student/StudentAnnouncements");
         void import("./components/student/StudentResults");
         void import("./components/student/StudentProfilePage");
+        void import("./components/student/StudentAiAssistant");
       }
       void import("./components/security/TwoFactorPromptModal");
     };
@@ -503,16 +526,36 @@ function CampusAppInner() {
     breadcrumbs={["SMIT Edu", "Student Portal", STUDENT_TITLES[studentPage]]}
     globalSearch={globalSearch}
     onGlobalSearchChange={setGlobalSearch}
+    headerAction={
+      <button
+        type="button"
+        onClick={handleOpenAiAssistant}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-xs font-semibold text-[#005BFF] transition-colors cursor-pointer"
+      >
+        <Sparkles className="w-3.5 h-3.5" />
+        <span>Study AI</span>
+      </button>
+    }
   >
         <Suspense fallback={<TabFallback />}>
-          {studentPage === "dashboard" && <StudentDashboard onNavigate={setStudentPage} onOpenShareForm={openShareForm} />}
-          {studentPage === "assignments" && <StudentAssignments focusTarget={focusedTarget} searchQuery={globalSearch} />}
+          {studentPage === "dashboard" && <StudentDashboard onNavigate={setStudentPage} onOpenShareForm={openShareForm} onOpenAi={handleOpenAiAssistant} />}
+          {studentPage === "assignments" && <StudentAssignments focusTarget={focusedTarget} searchQuery={globalSearch} onAskAi={handleAskAiAboutAssignment} />}
           {studentPage === "forms" && <StudentForms onOpenShareForm={openShareForm} />}
           {studentPage === "announcements" && <StudentAnnouncements focusTarget={focusedTarget} onOpenShareForm={openShareForm} />}
           {studentPage === "results" && <StudentResults focusTarget={focusedTarget} />}
           {studentPage === "profile" && <StudentProfilePage />}
         </Suspense>
       </PortalShell>
+      <Suspense fallback={null}>
+        <StudentAiAssistant
+          open={aiAssistantOpen}
+          onOpenChange={setAiAssistantOpen}
+          focusedAssignmentId={aiFocusedAssignmentId}
+          onFocusedAssignmentChange={setAiFocusedAssignmentId}
+          pendingExplainRequest={aiExplainRequest}
+          onConsumeExplainRequest={handleConsumeAiExplainRequest}
+        />
+      </Suspense>
       <Suspense fallback={null}>
         <TwoFactorPromptModal
           open={Boolean(account && !account.twoFactorEnabled && tfaModalDismissedUid !== account.uid)}

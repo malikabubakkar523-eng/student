@@ -8,6 +8,7 @@ import {
   GitBranch,
   Globe,
   Lock,
+  Sparkles,
   Upload
 } from "lucide-react";
 import { makeId, useCampus } from "../../context/CampusContext";
@@ -30,7 +31,7 @@ import {
   SectionTabButton,
   StatusBadge
 } from "../ui/Primitives";
-function StudentAssignments({ focusTarget, searchQuery = "" }) {
+function StudentAssignments({ focusTarget, searchQuery = "", onAskAi }) {
   const { account, currentStudentProfile, assignments, submissions, forms, formResponses, submitAssignment, unsubmitAssignment } = useCampus();
   const [selected, setSelected] = useState(null);
   const [filterTab, setFilterTab] = useState("all");
@@ -267,7 +268,15 @@ function StudentAssignments({ focusTarget, searchQuery = "" }) {
       labelOverride={deadlineClosed && !sub ? "Closed" : void 0}
     />
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onAskAi && <button
+      type="button"
+      onClick={() => onAskAi(a)}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#005BFF] bg-[#EFF6FF] border border-[#BFDBFE] hover:bg-[#DBEAFE] rounded-lg transition-colors cursor-pointer"
+    >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Ask AI
+                      </button>}
                     {a.sourceFormId && !myProposal && !deadlineClosed && <a href={`/?form=${encodeURIComponent(a.sourceFormId)}`} className={btnSecondaryClass}>
                         Fill Proposal Form
                       </a>}

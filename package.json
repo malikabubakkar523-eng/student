@@ -13,5 +13,8 @@
     "start": "node server/src/server.js",
     "lint": "node --check server/src/server.js && node --check server/src/app.js && node --check server/src/config/db.js",
     "seed": "npm --prefix server run seed"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0"
   }
 }

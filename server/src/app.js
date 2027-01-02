@@ -8,6 +8,7 @@ import mongoose from 'mongoose';
 import morgan from 'morgan';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import authRoutes from './modules/auth/auth.routes.js';
+import assistantRoutes from './modules/assistant/assistant.routes.js';
 import portalCrudRoutes from './modules/crud/portalCrud.routes.js';
 import portalRoutes from './modules/portal/portal.routes.js';
 
@@ -37,7 +38,7 @@ app.use(
 );
 app.use(express.json({ limit: '6mb' }));
 app.use((req, res, next) => {
-  if (req.path.includes('/events')) return next();
+  if (req.path.includes('/events') || req.path.includes('/assistant')) return next();
   const acceptEncoding = String(req.headers['accept-encoding'] || '');
   if (!/\bgzip\b/i.test(acceptEncoding)) return next();
 
@@ -71,6 +72,7 @@ app.get('/api/v1/health', (_req, res) => {
 });
 
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/assistant', assistantRoutes);
 app.use('/api/v1/portal', portalRoutes);
 app.use('/api/v1', portalCrudRoutes);
 
