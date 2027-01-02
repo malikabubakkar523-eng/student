@@ -100,9 +100,6 @@ function StudentAssignments({ focusTarget, searchQuery = "" }) {
     if (!targetAsgn) return;
     setFilterTab("all");
     setHighlightedId(targetAsgn.id);
-    if (!isAssignmentDeadlineOver(targetAsgn)) {
-      openSubmitModal(targetAsgn);
-    }
     const timer = window.setTimeout(() => setHighlightedId(null), 5e3);
     return () => window.clearTimeout(timer);
   }, [focusTarget, allMyAssignments]);

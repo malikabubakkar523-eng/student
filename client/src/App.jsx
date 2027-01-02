@@ -162,6 +162,7 @@ function CampusAppInner() {
   const [studentHistory, setStudentHistory] = useState([]);
   const studentPage = studentPageState;
   const setStudentPage = useCallback((p) => {
+    setFocusedTarget(null);
     setStudentPageState((prev) => {
       if (prev !== p) {
         setStudentHistory((h) => [...h.slice(-9), prev]);
@@ -308,7 +309,6 @@ function CampusAppInner() {
     return <Suspense fallback={<ShellFallback />}>
         {route === "signin" ? <SignInScreen
       onBackToWebsite={() => navigateRoute("website")}
-      onOpenAdminLogin={() => navigateRoute("admin")}
     /> : <LandingWebsite
       onOpenSignIn={() => navigateRoute("signin")}
       onOpenAdminLogin={() => navigateRoute("admin")}

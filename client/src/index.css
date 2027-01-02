@@ -23,9 +23,24 @@
 }
 
 @layer base {
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    touch-action: pan-y;
+  }
+
+  body {
+    width: 100%;
+    touch-action: pan-y;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -34,6 +49,14 @@
 
   button, a, input, select, textarea {
     outline-color: #2563EB;
+  }
+
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   ::-webkit-scrollbar {
@@ -62,4 +85,60 @@
 
 .font-serif-editorial {
   font-family: var(--font-serif);
+}
+
+@keyframes smitMoreBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes smitMoreBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes smitMoreSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes smitMoreSheetOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+  }
+}
+
+.smit-more-backdrop-in {
+  animation: smitMoreBackdropIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.smit-more-backdrop-out {
+  animation: smitMoreBackdropOut 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.smit-more-sheet-in {
+  animation: smitMoreSheetIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.smit-more-sheet-out {
+  animation: smitMoreSheetOut 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }

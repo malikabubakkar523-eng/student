@@ -13,7 +13,7 @@ import {
 import { useCampus } from "../../context/CampusContext";
 import { ForgotPasswordPanel } from "./ForgotPasswordPanel";
 
-export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }) {
+export function SignInScreen({ onBackToWebsite }) {
   const { loginWithEmailPassword } = useCampus();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -218,17 +218,7 @@ export function SignInScreen({ onBackToWebsite, onOpenAdminLogin }) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B82A3]">
           <span>© 2026 SMIT Edu · All Cohorts</span>
-          {onOpenAdminLogin ? (
-            <button
-              type="button"
-              onClick={onOpenAdminLogin}
-              className="hover:text-[#1D4ED8] transition-colors cursor-pointer"
-            >
-              Admin Sign-In (/admin)
-            </button>
-          ) : (
-            <span>Secure academic platform</span>
-          )}
+          <span>Secure academic platform</span>
         </div>
       </div>
     </div>

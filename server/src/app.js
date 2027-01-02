@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
 import mongoose from 'mongoose';
@@ -6,6 +9,10 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import portalCrudRoutes from './modules/crud/portalCrud.routes.js';
 import portalRoutes from './modules/portal/portal.routes.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDistDir = path.resolve(__dirname, '../../client/dist');
+const clientIndexHtml = path.join(clientDistDir, 'index.html');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -42,7 +49,19 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/portal', portalRoutes);
 app.use('/api/v1', portalCrudRoutes);
 
-app.use(notFoundHandler);
+app.use('/api', notFoundHandler);
+
+if (fs.existsSync(clientDistDir)) {
+  app.use(express.static(clientDistDir));
+  app.get('*', (_req, res) => {
+    if (fs.existsSync(clientIndexHtml)) {
+      res.sendFile(clientIndexHtml);
+    } else {
+      res.status(404).send('Client build not found. Run npm run build.');
+    }
+  });
+}
+
 app.use(errorHandler);
 
 export default app;

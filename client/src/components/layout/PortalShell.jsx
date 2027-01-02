@@ -17,7 +17,6 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
-  Menu,
   MoreHorizontal,
   RefreshCw,
   Search,
@@ -79,8 +78,18 @@ function PortalShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [moreRendered, setMoreRendered] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  useEffect(() => {
+    if (moreOpen) {
+      setMoreRendered(true);
+      return;
+    }
+    if (!moreRendered) return;
+    const timer = window.setTimeout(() => setMoreRendered(false), 200);
+    return () => window.clearTimeout(timer);
+  }, [moreOpen, moreRendered]);
   const [pushBannerDismissed, setPushBannerDismissed] = useState(() => {
     try {
       return localStorage.getItem("smit_edu_push_prompted_v1") === "1";
@@ -636,14 +645,6 @@ function PortalShell({
   >
                 <ArrowLeft className="w-4 h-4 text-[#1D4ED8]" />
               </button>}
-            {role === "student" && <button
-    type="button"
-    onClick={() => setMobileOpen(true)}
-    aria-label="Open navigation menu"
-    className={`lg:hidden p-2 ${canGoBack && onBack ? "" : "-ml-2"} rounded-lg text-[#39557D] hover:bg-[#EFF6FF] shrink-0`}
-  >
-                <Menu className="w-5 h-5" />
-              </button>}
             <div className="min-w-0">
               <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#6B82A3]">
                 {breadcrumbs.map((b, idx) => <React.Fragment key={b}>
@@ -935,28 +936,36 @@ function PortalShell({
       {
     /* Teacher Mobile "More" Bottom Sheet for Extra Routes */
   }
-      {moreOpen && role === "teacher" && <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
-          <div className="fixed inset-0 bg-[#08142B]/50" onClick={() => setMoreOpen(false)} />
-          <div className="relative z-10 bg-white border-t border-[#DCE7F7] rounded-t-2xl p-4 pb-6 space-y-3 shadow-2xl">
-            <div className="flex items-center justify-between pb-2 border-b border-[#E5EEFA]">
+      {moreRendered && role === "teacher" && <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
+          <div
+    className={`fixed inset-0 bg-[#08142B]/35 backdrop-blur-md ${moreOpen ? "smit-more-backdrop-in" : "smit-more-backdrop-out"}`}
+    onClick={() => setMoreOpen(false)}
+  />
+          <div
+    className={`relative z-10 bg-white/80 backdrop-blur-2xl border-t border-white/80 rounded-t-[28px] px-4 pt-2.5 pb-6 space-y-3.5 shadow-[0_-18px_48px_rgba(15,39,74,0.18)] ${moreOpen ? "smit-more-sheet-in" : "smit-more-sheet-out"}`}
+  >
+            <div className="flex justify-center pb-0.5" aria-hidden="true">
+              <span className="w-10 h-1 rounded-full bg-[#94A3B8]/45" />
+            </div>
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#0F274A]/10">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Avatar src={account?.photoUrl} name={account?.displayName || "User"} size="sm" />
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#0F274A] truncate">{account?.displayName}</div>
-                  <div className="text-[11px] text-[#526F99] truncate">{account?.email}</div>
+                  <div className="text-[11px] text-[#476285] truncate">{account?.email}</div>
                 </div>
               </div>
               <button
     type="button"
     onClick={() => setMoreOpen(false)}
     aria-label="Close more menu"
-    className="p-1.5 rounded-lg text-[#526F99] hover:bg-[#EFF6FF]"
+    className="w-8 h-8 rounded-full bg-white/75 border border-[#DCE7F7] flex items-center justify-center text-[#39557D] hover:bg-white transition-colors cursor-pointer"
   >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {mobileOverflowItems.map((item) => {
     const Icon = item.icon;
     const active = activePage === item.id;
@@ -964,7 +973,7 @@ function PortalShell({
       key={item.id}
       type="button"
       onClick={() => handleNavClick(item.id)}
-      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-colors ${active ? "bg-[#1D4ED8] text-white border-[#1D4ED8]" : "bg-[#FFFFFF] text-[#0F274A] border-[#DCE7F7] hover:bg-[#EFF6FF]"}`}
+      className={`flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${active ? "bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-md shadow-[#1D4ED8]/25" : "bg-white/75 backdrop-blur-sm text-[#0F274A] border-[#DCE7F7]/80 hover:bg-white"}`}
     >
                       <Icon className="w-4 h-4 shrink-0" />
                       <span className="truncate flex-1 text-left">{item.label}</span>
@@ -983,7 +992,7 @@ function PortalShell({
       setMoreOpen(false);
       void logout();
     }}
-    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-xs font-semibold text-[#B91C1C]"
+    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border border-[#FECACA]/90 bg-[#FEF2F2]/85 backdrop-blur-sm text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
   >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>

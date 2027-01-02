@@ -3,30 +3,42 @@ import mongoose from 'mongoose';
 let pendingConnection = null;
 
 /**
- * Connect to MongoDB Atlas using MONGODB_URI (serverless-safe connection reuse).
+ * Connect to MongoDB Atlas using MONGODB_URI (non-fatal if unconfigured/offline).
  */
 export async function connectDB() {
+  mongoose.set('strictQuery', true);
+  mongoose.set('bufferCommands', false);
+
   if (mongoose.connection.readyState === 1) {
-    return;
+    return true;
   }
   if (pendingConnection) {
     await pendingConnection;
-    return;
+    return mongoose.connection.readyState === 1;
   }
 
   const uri = process.env.MONGODB_URI;
   if (!uri || uri.includes('<username>') || uri.includes('<cluster>')) {
-    throw new Error('MONGODB_URI is not configured in environment variables');
+    console.warn('[db] MONGODB_URI is not configured — starting server without database connection.');
+    return false;
   }
 
-  mongoose.set('strictQuery', true);
-  pendingConnection = mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 5000,
-    connectTimeoutMS: 5000,
-  });
+  pendingConnection = mongoose
+    .connect(uri, {
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+    })
+    .then(() => {
+      console.log(`[db] Connected to MongoDB: ${mongoose.connection.name}`);
+      return true;
+    })
+    .catch((err) => {
+      console.warn(`[db] MongoDB unavailable (${err.message}) — server running in offline DB mode.`);
+      return false;
+    });
+
   try {
-    await pendingConnection;
-    console.log(`[db] Connected to MongoDB: ${mongoose.connection.name}`);
+    return await pendingConnection;
   } finally {
     pendingConnection = null;
   }
